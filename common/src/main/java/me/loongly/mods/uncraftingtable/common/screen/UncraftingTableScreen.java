@@ -24,6 +24,23 @@ public class UncraftingTableScreen extends AbstractContainerScreen<UncraftingTab
 
     private static final Identifier TEXTURE =
             Identifier.fromNamespaceAndPath(UncraftingTable.MOD_ID, "textures/gui/uncrafting_table.png");
+    // 春节彩蛋背景（春节期间替换）。
+    private static final Identifier SPRING_FESTIVAL_TEXTURE =
+            Identifier.fromNamespaceAndPath(UncraftingTable.MOD_ID, "textures/gui/uncrafting_table_spring_festival.png");
+    // 春节彩蛋：正月初一（公历）的「月日」（MMDD），下标 = 年份 - SPRING_FESTIVAL_FIRST_YEAR。
+    private static final int SPRING_FESTIVAL_FIRST_YEAR = 2000;
+    private static final int[] CHINESE_NEW_YEAR_MMDD = {
+            205, 124, 212, 201, 122, 209, 129, 218, 207, 126,   // 2000-2009
+            214, 203, 123, 210, 131, 219, 208, 128, 216, 205,   // 2010-2019
+            125, 212, 201, 122, 210, 129, 217, 206, 126, 213,   // 2020-2029
+            203, 123, 211, 131, 219, 208, 128, 215, 204, 124,   // 2030-2039
+            212, 201, 122, 210, 130, 217, 206, 126, 214, 202,   // 2040-2049
+            123, 211, 201, 219, 208, 128, 215, 204, 124, 212,   // 2050-2059
+            202, 121, 209, 129, 217, 205, 126, 214, 203, 123,   // 2060-2069
+            211, 131, 219, 207, 127, 215, 205, 124, 212, 202,   // 2070-2079
+            122, 209, 129, 217, 206, 126, 214, 203, 124, 210,   // 2080-2089
+            130, 218, 207, 127, 215, 205, 125, 212, 201, 121    // 2090-2099
+    };
     private static final int IMAGE_WIDTH = 175;
     private static final int IMAGE_HEIGHT = 164;
 
@@ -70,7 +87,9 @@ public class UncraftingTableScreen extends AbstractContainerScreen<UncraftingTab
         super.extractBackground(graphics);
         int xo = this.leftPos;
         int yo = this.topPos;
-        graphics.blit(GuiPipeline.TEXTURED, TEXTURE, xo, yo, 0.0F, 0.0F, this.imageWidth, this.imageHeight, this.imageWidth, this.imageHeight);
+        // 春节彩蛋：春节期间把界面背景换成春节版贴图。
+        Identifier background = isSpringFestival() ? SPRING_FESTIVAL_TEXTURE : TEXTURE;
+        graphics.blit(GuiPipeline.TEXTURED, background, xo, yo, 0.0F, 0.0F, this.imageWidth, this.imageHeight, this.imageWidth, this.imageHeight);
 
         UncraftingRecipe current = currentRecipe();
         if (current != null) {
@@ -106,6 +125,20 @@ public class UncraftingTableScreen extends AbstractContainerScreen<UncraftingTab
         if (isBirthday()) {
             renderBirthdayButton(graphics);
         }
+    }
+
+    /** 春节期间：除夕（正月初一前一天，年三十或年二十九）到正月十五（元宵），含首尾。 */
+    private static boolean isSpringFestival() {
+        LocalDate today = LocalDate.now();
+        int idx = today.getYear() - SPRING_FESTIVAL_FIRST_YEAR;
+        if (idx < 0 || idx >= CHINESE_NEW_YEAR_MMDD.length) {
+            return false;
+        }
+        int mmdd = CHINESE_NEW_YEAR_MMDD[idx];
+        LocalDate newYear = LocalDate.of(today.getYear(), mmdd / 100, mmdd % 100);
+        LocalDate eve = newYear.minusDays(1);       // 除夕
+        LocalDate lantern = newYear.plusDays(14);   // 正月十五（元宵）
+        return !today.isBefore(eve) && !today.isAfter(lantern);
     }
 
     private static boolean isBirthday() {
