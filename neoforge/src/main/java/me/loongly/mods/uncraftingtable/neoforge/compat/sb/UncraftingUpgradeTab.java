@@ -6,6 +6,7 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -23,20 +24,32 @@ import java.util.List;
 
 public class UncraftingUpgradeTab extends UpgradeSettingsTab<UncraftingUpgradeContainer> {
 
+    /** Right arrow used as the uncraft action button icon. */
     private static final TextureBlitData UNCRAFT_ARROW = new TextureBlitData(GuiHelper.GUI_CONTROLS, Dimension.SQUARE_256,
             new UV(56, 221), new Dimension(14, 15));
+    /** The crafting upgrade tab's down arrow (input -> output). */
+    private static final TextureBlitData CRAFTING_ARROW = new TextureBlitData(GuiHelper.GUI_CONTROLS,
+            new UV(97, 216), new Dimension(15, 8));
 
-    // Layout relative to the tab's (x, y).
-    private static final int INPUT_X = 4;
+    // Narrow vertical layout like the crafting upgrade tab (relative to the tab's x, y).
+    private static final int TAB_WIDTH = 63;
+    private static final int TAB_HEIGHT = 152;
+    private static final int INPUT_X = 23;
     private static final int INPUT_Y = 24;
-    private static final int OUTPUT_X = 44;
-    private static final int OUTPUT_Y = 8;
-    private static final int PREV_X = 44;
-    private static final int PREV_Y = 66;
-    private static final int NEXT_X = 82;
-    private static final int NEXT_Y = 66;
+    private static final int ARROW_X = 24;
+    private static final int ARROW_Y = 44;
+    private static final int OUTPUT_X = 4;
+    private static final int OUTPUT_Y = 56;
+    private static final int PREV_X = 4;
+    private static final int PREV_Y = 112;
+    private static final int NEXT_X = 45;
+    private static final int NEXT_Y = 112;
     private static final int PAGE_BUTTON_SIZE = 14;
-    private static final float STATUS_SCALE = 0.7f;
+    private static final int UNCRAFT_BUTTON_X = 22;
+    private static final int UNCRAFT_BUTTON_Y = 112;
+    private static final int STATUS_X = 3;
+    private static final int STATUS_Y = 132;
+    private static final float STATUS_SCALE = 0.6f;
 
     private final Button uncraftButton;
     private int page;
@@ -46,10 +59,10 @@ public class UncraftingUpgradeTab extends UpgradeSettingsTab<UncraftingUpgradeCo
     public UncraftingUpgradeTab(UncraftingUpgradeContainer container, Position position, StorageScreenBase<?> screen) {
         super(container, position, screen, Component.translatable("item.sophisticatedbackpacks.uncrafting_upgrade_ui_title"),
                 Component.translatable("upgrade.uncrafting.summary"));
-        openTabDimension = new Dimension(150, 110);
+        openTabDimension = new Dimension(TAB_WIDTH, TAB_HEIGHT);
 
         uncraftButton = new Button(
-                new Position(x + 104, y + INPUT_Y),
+                new Position(x + UNCRAFT_BUTTON_X, y + UNCRAFT_BUTTON_Y),
                 new ButtonDefinition(Dimension.SQUARE_18, GuiHelper.DEFAULT_BUTTON_BACKGROUND, GuiHelper.DEFAULT_BUTTON_HOVERED_BACKGROUND,
                         UNCRAFT_ARROW, Component.translatable("upgrade.uncrafting.uncraft")),
                 buttonId -> requestUncraftCurrent());
@@ -108,7 +121,7 @@ public class UncraftingUpgradeTab extends UpgradeSettingsTab<UncraftingUpgradeCo
             GuiHelper.renderSlotsBackground(guiGraphics,
                     inputSlot.x + screen.getGuiLeft() - 1,
                     inputSlot.y + screen.getGuiTop() - 1, 1, 1);
-            // 3x3 output grid background (only meaningful once a recipe is selected, harmless otherwise).
+            GuiHelper.blit(guiGraphics, x + ARROW_X, y + ARROW_Y, CRAFTING_ARROW);
             GuiHelper.renderSlotsBackground(guiGraphics, x + OUTPUT_X - 1, y + OUTPUT_Y - 1, 3, 3);
         }
     }
@@ -134,10 +147,18 @@ public class UncraftingUpgradeTab extends UpgradeSettingsTab<UncraftingUpgradeCo
     }
 
     private void renderStatus(GuiGraphics guiGraphics) {
+        Component status = statusText();
+        int maxWidth = (int) (TAB_WIDTH / STATUS_SCALE);
+        List<FormattedCharSequence> lines = font.split(status, maxWidth);
         guiGraphics.pose().pushPose();
-        guiGraphics.pose().translate(x + 4, y + 90, 0);
+        guiGraphics.pose().translate(x + STATUS_X, y + STATUS_Y, 0);
         guiGraphics.pose().scale(STATUS_SCALE, STATUS_SCALE, 1.0f);
-        guiGraphics.drawString(font, statusText(), 0, 0, 0x4C4C4C, false);
+        int lineHeight = font.lineHeight + 1;
+        int yy = 0;
+        for (FormattedCharSequence line : lines) {
+            guiGraphics.drawString(font, line, 0, yy, 0x4C4C4C, false);
+            yy += lineHeight;
+        }
         guiGraphics.pose().popPose();
     }
 
@@ -162,22 +183,38 @@ public class UncraftingUpgradeTab extends UpgradeSettingsTab<UncraftingUpgradeCo
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        if (isOpen && button == 0 && recipes.size() > 1) {
-            if (isOverRect(mouseX, mouseY, PREV_X, PREV_Y)) {
-                page = (page - 1 + recipes.size()) % recipes.size();
-                return true;
+        if (isOpen && button == 0) {
+            if (recipes.size() > 1) {
+                if (isOverRect(mouseX, mouseY, PREV_X, PREV_Y, PAGE_BUTTON_SIZE)) {
+                    page = (page - 1 + recipes.size()) % recipes.size();
+                    return true;
+                }
+                if (isOverRect(mouseX, mouseY, NEXT_X, NEXT_Y, PAGE_BUTTON_SIZE)) {
+                    page = (page + 1) % recipes.size();
+                    return true;
+                }
             }
-            if (isOverRect(mouseX, mouseY, NEXT_X, NEXT_Y)) {
-                page = (page + 1) % recipes.size();
-                return true;
+            UncraftingRecipe recipe = currentRecipe();
+            if (recipe != null) {
+                for (int i = 0; i < 9; i++) {
+                    if (recipe.grid().get(i).isEmpty()) {
+                        continue;
+                    }
+                    int col = i % 3;
+                    int row = i / 3;
+                    if (isOverRect(mouseX, mouseY, OUTPUT_X + col * 18, OUTPUT_Y + row * 18, 16)) {
+                        requestUncraftCurrent();
+                        return true;
+                    }
+                }
             }
         }
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
-    private boolean isOverRect(double mouseX, double mouseY, int rx, int ry) {
-        return mouseX >= x + rx && mouseX < x + rx + PAGE_BUTTON_SIZE
-                && mouseY >= y + ry && mouseY < y + ry + PAGE_BUTTON_SIZE;
+    private boolean isOverRect(double mouseX, double mouseY, int rx, int ry, int size) {
+        return mouseX >= x + rx && mouseX < x + rx + size
+                && mouseY >= y + ry && mouseY < y + ry + size;
     }
 
     private void renderIngredients(GuiGraphics guiGraphics, UncraftingRecipe recipe) {
