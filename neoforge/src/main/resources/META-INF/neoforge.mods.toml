@@ -1,0 +1,44 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+issueTrackerURL="https://github.com/Long-Zixuan/Uncrafting-Table/issues"
+
+[[mods]]
+modId = "uncrafting_table"
+version = "${version}"
+displayName = "Uncrafting Table"
+authors = "LoongLy"
+description = '''Uncrafting Table with upgrades for Sophisticated Backpacks'''
+
+displayURL="https://github.com/Long-Zixuan/Uncrafting-Table"
+
+logoFile = "icon.png" #optional
+iconFile = "icon.png"
+
+[[dependencies.uncrafting_table]]
+modId = "neoforge"
+type = "required"
+versionRange = "[26.4.1,)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.uncrafting_table]]
+modId = "minecraft"
+type = "required"
+versionRange = "[26.4.1,26.4.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.uncrafting_table]]
+modId = "sophisticatedcore"
+type = "optional"
+versionRange = "[1.5.50,)"
+ordering = "AFTER"
+side = "BOTH"
+
+[[dependencies.uncrafting_table]]
+modId = "sophisticatedbackpacks"
+type = "optional"
+versionRange = "[3.26.30,)"
+ordering = "AFTER"
+side = "BOTH"

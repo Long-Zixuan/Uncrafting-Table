@@ -1,0 +1,23 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "sophisticatedcore:item_enabled",
+      "itemRegistryName": "sophisticatedbackpacks:uncrafting_upgrade"
+    }
+  ],
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "sophisticatedbackpacks:upgrade_base",
+    "C": "#c:chests",
+    "I": "#c:ingots/iron",
+    "T": "uncrafting_table:uncrafting_table"
+  },
+  "pattern": [
+    " T ",
+    "IBI",
+    " C "
+  ],
+  "result": {
+    "id": "sophisticatedbackpacks:uncrafting_upgrade"
+  }
+}

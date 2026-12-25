@@ -1,0 +1,131 @@
+package me.loongly.mods.uncraftingtable.common;
+
+import io.netty.buffer.ByteBuf;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.RecipeHolder;
+import net.minecraft.world.item.crafting.RecipeManager;
+import net.minecraft.world.item.crafting.ShapedRecipe;
+import net.minecraft.world.item.crafting.ShapelessRecipe;
+import net.minecraft.world.level.Level;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * Reverse recipe lookup: given an input item, find every crafting-table recipe whose
+ * result type matches it and expose the 3x3 ingredient grid.
+ *
+ * <p>This mirrors the LeviLamina {@code RecipeLookup} — including resolving item-tag
+ * ingredients to their first concrete item and leaving third-party items untouched.</p>
+ */
+public record UncraftingRecipe(String recipeId, int resultCount, List<IngredientView> grid) {
+
+    /** One grid cell of an uncraft recipe; {@code type} empty means an empty cell. */
+    public record IngredientView(String type, int count) {
+        public static final StreamCodec<ByteBuf, IngredientView> STREAM_CODEC = StreamCodec.composite(
+                ByteBufCodecs.STRING_UTF8, IngredientView::type,
+                ByteBufCodecs.INT, IngredientView::count,
+                IngredientView::new);
+
+        public boolean isEmpty() {
+            return type == null || type.isEmpty() || count <= 0;
+        }
+    }
+
+    public static final StreamCodec<ByteBuf, UncraftingRecipe> STREAM_CODEC = StreamCodec.composite(
+            ByteBufCodecs.STRING_UTF8, UncraftingRecipe::recipeId,
+            ByteBufCodecs.INT, UncraftingRecipe::resultCount,
+            ByteBufCodecs.collection(ArrayList::new, IngredientView.STREAM_CODEC), UncraftingRecipe::grid,
+            UncraftingRecipe::new);
+
+    public static List<UncraftingRecipe> find(Level level, ItemStack input) {
+        List<UncraftingRecipe> out = new ArrayList<>();
+        if (level == null || input.isEmpty()) {
+            return out;
+        }
+
+        String inputType = BuiltInRegistries.ITEM.getKey(input.getItem()).toString();
+
+        for (RecipeHolder<?> holder : ((RecipeManager) level.recipeAccess()).getRecipes()) {
+            Recipe<?> recipe = holder.value();
+            if (!(recipe instanceof CraftingRecipe craftingRecipe)) {
+                continue;
+            }
+            // Special recipes (no static result) cannot be assembled from an empty input.
+            if (!(craftingRecipe instanceof ShapedRecipe) && !(craftingRecipe instanceof ShapelessRecipe)) {
+                continue;
+            }
+
+            ItemStack result = craftingRecipe.assemble(CraftingInput.EMPTY);
+            if (result.isEmpty()) {
+                continue;
+            }
+            String resultType = BuiltInRegistries.ITEM.getKey(result.getItem()).toString();
+            if (!resultType.equals(inputType)) {
+                continue;
+            }
+
+            int resultCount = Math.max(1, result.getCount());
+            Ingredient[] grid = new Ingredient[9];
+
+            if (craftingRecipe instanceof ShapedRecipe shaped) {
+                int width = shaped.getWidth();
+                int height = shaped.getHeight();
+                List<Optional<Ingredient>> ingredients = shaped.getIngredients();
+                int idx = 0;
+                for (int row = 0; row < height; row++) {
+                    for (int col = 0; col < width; col++) {
+                        if (idx < ingredients.size()) {
+                            grid[row * 3 + col] = ingredients.get(idx).orElse(null);
+                        }
+                        idx++;
+                    }
+                }
+            } else {
+                List<Ingredient> ingredients = craftingRecipe.placementInfo().ingredients();
+                for (int i = 0; i < ingredients.size() && i < 9; i++) {
+                    grid[i] = ingredients.get(i);
+                }
+            }
+
+            List<IngredientView> resolved = new ArrayList<>(9);
+            boolean any = false;
+            for (int i = 0; i < 9; i++) {
+                IngredientView view = resolve(grid[i]);
+                resolved.add(view);
+                if (!view.isEmpty()) {
+                    any = true;
+                }
+            }
+            if (!any) {
+                continue;
+            }
+
+            out.add(new UncraftingRecipe(holder.id().identifier().toString(), resultCount, resolved));
+        }
+        return out;
+    }
+
+    private static IngredientView resolve(Ingredient ingredient) {
+        if (ingredient == null || ingredient.isEmpty()) {
+            return new IngredientView("", 0);
+        }
+        return ingredient.items().findFirst()
+                .map(holder -> {
+                    String type = BuiltInRegistries.ITEM.getKey(holder.value()).toString();
+                    if (type.equals("minecraft:air")) {
+                        return new IngredientView("", 0);
+                    }
+                    return new IngredientView(type, 1);
+                })
+                .orElse(new IngredientView("", 0));
+    }
+}

@@ -1,0 +1,10 @@
+{
+  "item.sophisticatedbackpacks.uncrafting_upgrade": "Uncrafting Upgrade",
+  "item.sophisticatedbackpacks.uncrafting_upgrade.tooltip": "Uncrafting table in an upgrade tab",
+  "upgrade.uncrafting.summary": "Adds an uncrafting table to the backpack.",
+  "upgrade.uncrafting.ui.unavailable": "",
+  "upgrade.uncrafting.uncraft": "Uncraft",
+  "item.sophisticatedbackpacks.uncrafting_upgrade_ui_title":"Uncrafting",
+  "uncrafting.ui.output_to_backpack": "Put Uncrafted Items Into\nBackpack",
+  "uncrafting.ui.output_to_inventory": "Put Uncrafted Items Into\nPlayer's Inventory"
+}
