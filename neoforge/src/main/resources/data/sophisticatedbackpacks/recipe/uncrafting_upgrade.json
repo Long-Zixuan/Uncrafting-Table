@@ -5,23 +5,26 @@
       "itemRegistryName": "sophisticatedbackpacks:uncrafting_upgrade"
     }
   ],
-  "type": "sophisticatedcore:upgrade_next_tier",
+  "type": "minecraft:crafting_shaped",
   "category": "misc",
   "key": {
+    "B": {
+      "item": "sophisticatedbackpacks:upgrade_base"
+    },
     "C": {
-      "item": "sophisticatedbackpacks:crafting_upgrade"
+      "tag": "c:chests"
     },
-    "U": {
+    "I": {
+      "tag": "c:ingots/iron"
+    },
+    "T": {
       "item": "uncrafting_table:uncrafting_table"
-    },
-    "R": {
-      "tag": "c:dusts/redstone"
     }
   },
   "pattern": [
-    "RUR",
-    "UCU",
-    "RUR"
+    " T ",
+    "IBI",
+    " C "
   ],
   "result": {
     "count": 1,
