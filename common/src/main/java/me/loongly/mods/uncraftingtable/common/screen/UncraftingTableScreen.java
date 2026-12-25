@@ -14,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 
+import java.time.LocalDate;
 import java.util.List;
 
 public class UncraftingTableScreen extends AbstractContainerScreen<UncraftingTableMenu> {
@@ -33,6 +34,13 @@ public class UncraftingTableScreen extends AbstractContainerScreen<UncraftingTab
     private static final int NEXT_X = 140;
     private static final int NEXT_Y = 70;
     private static final int BUTTON_SIZE = 15;
+
+    // 4 月 4 日生日彩蛋按钮。
+    private static final int BIRTHDAY_BUTTON_HEIGHT = 14;
+    private static final String[] BIRTHDAY_LINKS = {
+            "https://www.loongly.me/html/clock.html",
+            "https://www.loongly.me/html/lain.html"
+    };
 
     private int page;
     private List<UncraftingRecipe> recipes = List.of();
@@ -103,6 +111,52 @@ public class UncraftingTableScreen extends AbstractContainerScreen<UncraftingTab
             guiGraphics.drawString(this.font, "<", PREV_X + 4, PREV_Y + 2, 0x4C4C4C, false);
             guiGraphics.drawString(this.font, ">", NEXT_X + 4, NEXT_Y + 2, 0x4C4C4C, false);
         }
+
+        if (isBirthday()) {
+            renderBirthdayButton(guiGraphics);
+        }
+    }
+
+    private static boolean isBirthday() {
+        LocalDate today = LocalDate.now();
+        return today.getMonthValue() == 4 && today.getDayOfMonth() == 4;
+    }
+
+    private static String birthdayLabel() {
+        return "🎂:" + (LocalDate.now().getYear() - 2004);
+    }
+
+    private int birthdayButtonWidth() {
+        return this.font.width(birthdayLabel()) + 8;
+    }
+
+    private int birthdayButtonX() {
+        return this.imageWidth - birthdayButtonWidth() - 1;
+    }
+
+    private int birthdayButtonY() {
+        return this.imageHeight + 2;
+    }
+
+    private void renderBirthdayButton(GuiGraphics guiGraphics) {
+        String label = birthdayLabel();
+        int x = birthdayButtonX();
+        int y = birthdayButtonY();
+        int w = birthdayButtonWidth();
+        int h = BIRTHDAY_BUTTON_HEIGHT;
+        guiGraphics.fill(x, y, x + w, y + h, 0xCC3A2A2A);
+        guiGraphics.fill(x, y, x + w, y + 1, 0xFFE38BA8);
+        guiGraphics.fill(x, y + h - 1, x + w, y + h, 0xFFE38BA8);
+        guiGraphics.fill(x, y, x + 1, y + h, 0xFFE38BA8);
+        guiGraphics.fill(x + w - 1, y, x + w, y + h, 0xFFE38BA8);
+        guiGraphics.drawString(this.font, label, x + 4, y + 3, 0xFFFFE0E8, false);
+    }
+
+    private static void openBirthdayLinks() {
+        var platform = net.minecraft.Util.getPlatform();
+        for (String link : BIRTHDAY_LINKS) {
+            platform.openUri(link);
+        }
     }
 
     private Component statusText() {
@@ -151,6 +205,11 @@ public class UncraftingTableScreen extends AbstractContainerScreen<UncraftingTab
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == 0) {
+            if (isBirthday()
+                    && isHovering(birthdayButtonX(), birthdayButtonY(), birthdayButtonWidth(), BIRTHDAY_BUTTON_HEIGHT, mouseX, mouseY)) {
+                openBirthdayLinks();
+                return true;
+            }
             if (this.recipes.size() > 1) {
                 if (isHovering(PREV_X, PREV_Y, BUTTON_SIZE, BUTTON_SIZE, mouseX, mouseY)) {
                     this.page = (this.page - 1 + this.recipes.size()) % this.recipes.size();
