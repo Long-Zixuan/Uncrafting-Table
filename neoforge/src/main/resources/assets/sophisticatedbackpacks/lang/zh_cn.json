@@ -2,6 +2,6 @@
   "item.sophisticatedbackpacks.uncrafting_upgrade": "拆解升级",
   "item.sophisticatedbackpacks.uncrafting_upgrade.tooltip": "背包内加入拆解台标签页\n需安装拆解台模组",
   "upgrade.uncrafting.summary": "背包内加入拆解台。",
-  "upgrade.uncrafting.ui.unavailable": "需安装拆解台mod",
+  "upgrade.uncrafting.ui.unavailable": "",
   "upgrade.uncrafting.uncraft": "拆解"
 }
