@@ -6,6 +6,14 @@ plugins {
 
 val MINECRAFT_VERSION: String by rootProject.extra
 
+// Desktop "double-click the jar" warning launcher (Main-Class), same pattern as
+// Sodium Chinese Localization Package.
+val desktopSourceSet = sourceSets.create("desktop") {
+    java {
+        srcDir("src/desktop/java")
+    }
+}
+
 // This trick hides common tasks in the IDEA list.
 tasks.configureEach {
     group = null

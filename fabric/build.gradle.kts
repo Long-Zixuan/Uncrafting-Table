@@ -47,6 +47,7 @@ loom {
 tasks {
     withType<JavaCompile> {
         source(project(":common").sourceSets.main.get().allSource)
+        source(project(":common").sourceSets.getByName("desktop").allSource)
     }
 
     processResources {
@@ -59,6 +60,9 @@ tasks {
 
     jar {
         from(rootDir.resolve("LICENSE.txt"))
+        manifest {
+            attributes["Main-Class"] = "me.loongly.mods.uncraftingtable.desktop.LaunchWarn"
+        }
     }
 }
 

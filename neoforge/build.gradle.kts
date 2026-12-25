@@ -34,6 +34,9 @@ repositories.configureEach {
 
 tasks.jar {
     from(rootDir.resolve("LICENSE.txt"))
+    manifest {
+        attributes["Main-Class"] = "me.loongly.mods.uncraftingtable.desktop.LaunchWarn"
+    }
 }
 
 neoForge {
@@ -92,10 +95,12 @@ val notNeoTask: (Task) -> Boolean = { it: Task -> !it.name.startsWith("neo") && 
 
 tasks.withType<JavaCompile>().matching(notNeoTask).configureEach {
     source(project(":common").sourceSets.main.get().allSource)
+    source(project(":common").sourceSets.getByName("desktop").allSource)
 }
 
 tasks.withType<Javadoc>().matching(notNeoTask).configureEach {
     source(project(":common").sourceSets.main.get().allJava)
+    source(project(":common").sourceSets.getByName("desktop").allJava)
 }
 
 tasks.withType<ProcessResources>().matching(notNeoTask).configureEach {
