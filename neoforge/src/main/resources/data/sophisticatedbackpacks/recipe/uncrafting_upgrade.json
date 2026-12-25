@@ -1,0 +1,30 @@
+{
+  "neoforge:conditions": [
+    {
+      "type": "sophisticatedcore:item_enabled",
+      "itemRegistryName": "sophisticatedbackpacks:uncrafting_upgrade"
+    }
+  ],
+  "type": "sophisticatedcore:upgrade_next_tier",
+  "category": "misc",
+  "key": {
+    "C": {
+      "item": "sophisticatedbackpacks:crafting_upgrade"
+    },
+    "U": {
+      "item": "uncrafting_table:uncrafting_table"
+    },
+    "R": {
+      "tag": "c:dusts/redstone"
+    }
+  },
+  "pattern": [
+    "RUR",
+    "UCU",
+    "RUR"
+  ],
+  "result": {
+    "count": 1,
+    "id": "sophisticatedbackpacks:uncrafting_upgrade"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "block.uncrafting_table.uncrafting_table": "Uncrafting Table",
+  "container.uncrafting_table": "Uncrafting Table",
+  "uncrafting.ui.title": "Uncrafting Table",
+  "uncrafting.ui.empty_hint": "Put an item in the input slot",
+  "uncrafting.ui.no_recipe": "This item has no uncrafting recipe",
+  "uncrafting.ui.need_more": "Recipe %s/%s · needs %s to uncraft (have %s)",
+  "uncrafting.ui.can_uncraft": "Recipe %s/%s · can uncraft %s times"
+}
