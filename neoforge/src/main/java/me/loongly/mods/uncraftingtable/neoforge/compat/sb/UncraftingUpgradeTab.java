@@ -10,11 +10,11 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.p3pp3rf1y.sophisticatedbackpacks.client.gui.SBPButtonDefinitions;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.StorageScreenBase;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.UpgradeSettingsTab;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.controls.Button;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.controls.ButtonDefinition;
+import net.p3pp3rf1y.sophisticatedcore.client.gui.controls.ButtonDefinitions;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.controls.ToggleButton;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.Dimension;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.GuiHelper;
@@ -23,6 +23,7 @@ import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.TextureBlitData;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.UV;
 
 import java.util.List;
+import java.util.Map;
 
 public class UncraftingUpgradeTab extends UpgradeSettingsTab<UncraftingUpgradeContainer> {
 
@@ -32,6 +33,13 @@ public class UncraftingUpgradeTab extends UpgradeSettingsTab<UncraftingUpgradeCo
     /** The crafting upgrade tab's down arrow (input -> output). */
     private static final TextureBlitData CRAFTING_ARROW = new TextureBlitData(GuiHelper.GUI_CONTROLS,
             new UV(97, 216), new Dimension(15, 8));
+
+    /** Same look as the crafting upgrade's toggle, but with uncrafting-specific tooltips. */
+    private static final ButtonDefinition.Toggle<Boolean> OUTPUT_DESTINATION = ButtonDefinitions.createToggleButtonDefinition(Map.of(
+            true, GuiHelper.getButtonStateData(new UV(32, 48), Dimension.SQUARE_16, new Position(1, 1),
+                    Component.translatable("uncrafting.ui.output_to_backpack")),
+            false, GuiHelper.getButtonStateData(new UV(48, 48), Dimension.SQUARE_16, new Position(1, 1),
+                    Component.translatable("uncrafting.ui.output_to_inventory"))));
 
     // Narrow vertical layout like the crafting upgrade tab (relative to the tab's x, y).
     private static final int TAB_WIDTH = 63;
@@ -74,7 +82,7 @@ public class UncraftingUpgradeTab extends UpgradeSettingsTab<UncraftingUpgradeCo
         // backpack storage vs. the player's inventory.
         addHideableChild(new ToggleButton<>(
                 new Position(x + 3, y + 24),
-                SBPButtonDefinitions.SHIFT_CLICK_TARGET,
+                OUTPUT_DESTINATION,
                 buttonId -> getContainer().setShiftClickIntoStorage(!getContainer().shouldShiftClickIntoStorage()),
                 getContainer()::shouldShiftClickIntoStorage));
     }

@@ -4,5 +4,7 @@
   "upgrade.uncrafting.summary": "背包内加入拆解台。",
   "upgrade.uncrafting.ui.unavailable": "",
   "upgrade.uncrafting.uncraft": "拆解",
-  "item.sophisticatedbackpacks.uncrafting_upgrade_ui_title":"拆解"
+  "item.sophisticatedbackpacks.uncrafting_upgrade_ui_title":"拆解",
+  "uncrafting.ui.output_to_backpack": "将拆解的物品放入\n背包",
+  "uncrafting.ui.output_to_inventory": "将拆解的物品放入\n玩家物品栏"
 }
