@@ -20,6 +20,7 @@ public class UncraftingUpgradeContainer extends UpgradeContainerBase<UncraftingU
             new UpgradeContainerType<>(UncraftingUpgradeContainer::new);
 
     private static final String DATA_UNCRACT = "uncraft";
+    private static final String DATA_SHIFT_CLICK_INTO_STORAGE = "shiftClickIntoStorage";
 
     public UncraftingUpgradeContainer(Player player, int upgradeContainerId, UncraftingUpgradeWrapper upgradeWrapper,
             UpgradeContainerType<UncraftingUpgradeWrapper, UncraftingUpgradeContainer> type) {
@@ -40,6 +41,18 @@ public class UncraftingUpgradeContainer extends UpgradeContainerBase<UncraftingU
         if (data.contains(DATA_UNCRACT)) {
             doUncraft(data.getString(DATA_UNCRACT));
         }
+        if (data.contains(DATA_SHIFT_CLICK_INTO_STORAGE)) {
+            setShiftClickIntoStorage(data.getBoolean(DATA_SHIFT_CLICK_INTO_STORAGE));
+        }
+    }
+
+    public boolean shouldShiftClickIntoStorage() {
+        return upgradeWrapper.shouldShiftClickIntoStorage();
+    }
+
+    public void setShiftClickIntoStorage(boolean shiftClickIntoStorage) {
+        upgradeWrapper.setShiftClickIntoStorage(shiftClickIntoStorage);
+        sendDataToServer(() -> NBTHelper.putBoolean(new CompoundTag(), DATA_SHIFT_CLICK_INTO_STORAGE, shiftClickIntoStorage));
     }
 
     private void doUncraft(String recipeId) {
@@ -90,8 +103,6 @@ public class UncraftingUpgradeContainer extends UpgradeContainerBase<UncraftingU
             return;
         }
         ItemStack stack = new ItemStack(item, ingredient.count());
-        if (!player.getInventory().add(stack)) {
-            player.drop(stack, false);
-        }
+        upgradeWrapper.giveToStorageOrPlayer(player, stack);
     }
 }

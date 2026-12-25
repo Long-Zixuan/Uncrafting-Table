@@ -10,10 +10,12 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.p3pp3rf1y.sophisticatedbackpacks.client.gui.SBPButtonDefinitions;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.StorageScreenBase;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.UpgradeSettingsTab;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.controls.Button;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.controls.ButtonDefinition;
+import net.p3pp3rf1y.sophisticatedcore.client.gui.controls.ToggleButton;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.Dimension;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.GuiHelper;
 import net.p3pp3rf1y.sophisticatedcore.client.gui.utils.Position;
@@ -67,6 +69,14 @@ public class UncraftingUpgradeTab extends UpgradeSettingsTab<UncraftingUpgradeCo
                         UNCRAFT_ARROW, Component.translatable("upgrade.uncrafting.uncraft")),
                 buttonId -> requestUncraftCurrent());
         addHideableChild(uncraftButton);
+
+        // Same "where does the result go" toggle as the crafting upgrade tab:
+        // backpack storage vs. the player's inventory.
+        addHideableChild(new ToggleButton<>(
+                new Position(x + 3, y + 24),
+                SBPButtonDefinitions.SHIFT_CLICK_TARGET,
+                buttonId -> getContainer().setShiftClickIntoStorage(!getContainer().shouldShiftClickIntoStorage()),
+                getContainer()::shouldShiftClickIntoStorage));
     }
 
     private void requestUncraftCurrent() {

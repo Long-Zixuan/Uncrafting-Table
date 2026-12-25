@@ -14,7 +14,7 @@ val PARCHMENT_VERSION by extra { null }
 // https://semver.org/
 val MAVEN_GROUP by extra { "me.loongly.mods" }
 val ARCHIVE_NAME by extra { "uncrafting_table" }
-val MOD_VERSION by extra { "1.0.0" }
+val MOD_VERSION by extra { "1.0.1" }
 
 // Sophisticated Backpacks / Core — optional (compile-only) dependencies used only by the
 // uncrafting upgrade addon. The core Uncrafting Table runs without them.
