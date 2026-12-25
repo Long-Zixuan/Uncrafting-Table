@@ -1,7 +1,8 @@
 {
   "item.sophisticatedbackpacks.uncrafting_upgrade": "Uncrafting Upgrade",
-  "item.sophisticatedbackpacks.uncrafting_upgrade.tooltip": "Uncrafting table in an upgrade tab\nRequires the Uncrafting Table mod",
+  "item.sophisticatedbackpacks.uncrafting_upgrade.tooltip": "Uncrafting table in an upgrade tab",
   "upgrade.uncrafting.summary": "Adds an uncrafting table to the backpack.",
   "upgrade.uncrafting.ui.unavailable": "",
-  "upgrade.uncrafting.uncraft": "Uncraft"
+  "upgrade.uncrafting.uncraft": "Uncraft",
+  "item.sophisticatedbackpacks.uncrafting_upgrade_ui_title":"Uncrafting"
 }

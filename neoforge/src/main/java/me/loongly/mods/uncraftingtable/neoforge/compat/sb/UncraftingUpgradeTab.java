@@ -44,7 +44,7 @@ public class UncraftingUpgradeTab extends UpgradeSettingsTab<UncraftingUpgradeCo
     private ItemStack lastInput = ItemStack.EMPTY;
 
     public UncraftingUpgradeTab(UncraftingUpgradeContainer container, Position position, StorageScreenBase<?> screen) {
-        super(container, position, screen, Component.translatable("item.sophisticatedbackpacks.uncrafting_upgrade"),
+        super(container, position, screen, Component.translatable("item.sophisticatedbackpacks.uncrafting_upgrade_ui_title"),
                 Component.translatable("upgrade.uncrafting.summary"));
         openTabDimension = new Dimension(150, 110);
 

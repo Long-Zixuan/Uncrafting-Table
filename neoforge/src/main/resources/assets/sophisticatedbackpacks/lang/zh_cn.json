@@ -1,7 +1,8 @@
 {
   "item.sophisticatedbackpacks.uncrafting_upgrade": "拆解升级",
-  "item.sophisticatedbackpacks.uncrafting_upgrade.tooltip": "背包内加入拆解台标签页\n需安装拆解台模组",
+  "item.sophisticatedbackpacks.uncrafting_upgrade.tooltip": "背包内加入拆解台标签页",
   "upgrade.uncrafting.summary": "背包内加入拆解台。",
   "upgrade.uncrafting.ui.unavailable": "",
-  "upgrade.uncrafting.uncraft": "拆解"
+  "upgrade.uncrafting.uncraft": "拆解",
+  "item.sophisticatedbackpacks.uncrafting_upgrade_ui_title":"拆解"
 }
