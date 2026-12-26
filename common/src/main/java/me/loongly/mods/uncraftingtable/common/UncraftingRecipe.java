@@ -34,6 +34,9 @@ public record UncraftingRecipe(String recipeId, int resultCount, List<Ingredient
         if (level == null || input.isEmpty()) {
             return out;
         }
+        if (isDamaged(input)) {
+            return out;
+        }
 
         String inputType = BuiltInRegistries.ITEM.getKey(input.getItem()).toString();
 
@@ -90,6 +93,11 @@ public record UncraftingRecipe(String recipeId, int resultCount, List<Ingredient
             out.add(new UncraftingRecipe(holder.id().toString(), resultCount, resolved));
         }
         return out;
+    }
+
+    /** True when the item has durability and it is not at full durability. */
+    public static boolean isDamaged(ItemStack stack) {
+        return stack.isDamageableItem() && stack.getDamageValue() > 0;
     }
 
     private static IngredientView resolve(Ingredient ingredient) {
