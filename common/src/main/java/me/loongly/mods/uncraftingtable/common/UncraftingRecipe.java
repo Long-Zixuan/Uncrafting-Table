@@ -50,6 +50,10 @@ public record UncraftingRecipe(String recipeId, int resultCount, List<Ingredient
     private static final String PROJECTE_TRANSMUTATION_TABLE = "projecte:transmutation_table";
     private static final String PROJECTE_PHILOSOPHERS_STONE = "projecte:philosophers_stone";
 
+    /** c:chests common tag — its first entry is an ender chest; force uncrafting to give a normal chest. */
+    private static final String CHESTS_TAG = "c:chests";
+    private static final String CHEST_ITEM = "minecraft:chest";
+
     public static List<UncraftingRecipe> find(Level level, ItemStack input) {
         List<UncraftingRecipe> out = new ArrayList<>();
         if (level == null || input.isEmpty()) {
@@ -139,6 +143,16 @@ public record UncraftingRecipe(String recipeId, int resultCount, List<Ingredient
         return stack.isDamageableItem() && stack.getDamageValue() > 0;
     }
 
+    /** 判断这个原料是不是指定的标签型原料（只看标签 id，不涉及具体物品）。 */
+    private static boolean isTag(Ingredient ingredient, String tagId) {
+        if (ingredient.isCustom()) {
+            return false;
+        }
+        return ingredient.getValues().unwrapKey()
+                .map(key -> tagId.equals(key.location().toString()))
+                .orElse(false);
+    }
+
     private static IngredientView resolve(Ingredient ingredient) {
         if (ingredient == null || ingredient.isEmpty()) {
             return new IngredientView("", 0);
@@ -148,6 +162,10 @@ public record UncraftingRecipe(String recipeId, int resultCount, List<Ingredient
                     String type = BuiltInRegistries.ITEM.getKey(holder.value()).toString();
                     if (type.equals("minecraft:air")) {
                         return new IngredientView("", 0);
+                    }
+                    // c:chests 标签里排第一的是末影箱；拆解时把物品 id 换成普通箱子
+                    if (isTag(ingredient, CHESTS_TAG)) {
+                        type = CHEST_ITEM;
                     }
                     return new IngredientView(type, 1);
                 })
