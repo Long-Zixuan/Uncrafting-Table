@@ -46,6 +46,10 @@ public record UncraftingRecipe(String recipeId, int resultCount, List<Ingredient
             ByteBufCodecs.collection(ArrayList::new, IngredientView.STREAM_CODEC), UncraftingRecipe::grid,
             UncraftingRecipe::new);
 
+    /** ProjectE item ids — plain strings, so there is no dependency on the ProjectE mod. */
+    private static final String PROJECTE_TRANSMUTATION_TABLE = "projecte:transmutation_table";
+    private static final String PROJECTE_PHILOSOPHERS_STONE = "projecte:philosophers_stone";
+
     public static List<UncraftingRecipe> find(Level level, ItemStack input) {
         List<UncraftingRecipe> out = new ArrayList<>();
         if (level == null || input.isEmpty()) {
@@ -100,10 +104,23 @@ public record UncraftingRecipe(String recipeId, int resultCount, List<Ingredient
             }
 
             List<IngredientView> resolved = new ArrayList<>(9);
-            boolean any = false;
             for (int i = 0; i < 9; i++) {
-                IngredientView view = resolve(grid[i]);
-                resolved.add(view);
+                resolved.add(resolve(grid[i]));
+            }
+
+            // ProjectE's Transmutation Table recipe uses a Philosopher's Stone as a
+            // catalyst that is not consumed — do not return it when uncrafting.
+            // Only this one recipe is special-cased, by plain item-id strings.
+            if (PROJECTE_TRANSMUTATION_TABLE.equals(resultType)) {
+                for (int i = 0; i < 9; i++) {
+                    if (PROJECTE_PHILOSOPHERS_STONE.equals(resolved.get(i).type())) {
+                        resolved.set(i, new IngredientView("", 0));
+                    }
+                }
+            }
+
+            boolean any = false;
+            for (IngredientView view : resolved) {
                 if (!view.isEmpty()) {
                     any = true;
                 }
