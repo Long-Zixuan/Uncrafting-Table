@@ -182,6 +182,9 @@ public class UncraftingUpgradeTab extends UpgradeSettingsTab<UncraftingUpgradeCo
         if (input.isEmpty()) {
             return Component.translatable("uncrafting.ui.empty_hint");
         }
+        if (UncraftingRecipe.isDamaged(input)) {
+            return Component.translatable("uncrafting.ui.damaged");
+        }
         if (recipes.isEmpty()) {
             return Component.translatable("uncrafting.ui.no_recipe");
         }
