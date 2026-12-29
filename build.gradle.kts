@@ -13,7 +13,7 @@ val PARCHMENT_VERSION by extra { null }
 // https://semver.org/
 val MAVEN_GROUP by extra { "me.loongly.mods" }
 val ARCHIVE_NAME by extra { "uncrafting_table" }
-val MOD_VERSION by extra { "2.0.1" }
+val MOD_VERSION by extra { "2.0.2" }
 
 // Sophisticated Backpacks / Core — optional (compile-only) dependencies used only by the
 // uncrafting upgrade addon. The core Uncrafting Table runs without them.
@@ -47,6 +47,7 @@ subprojects {
     java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
     tasks.processResources {
+        inputs.property("version", createVersionString())
         filesMatching("META-INF/neoforge.mods.toml") {
             expand(mapOf("version" to createVersionString()))
         }

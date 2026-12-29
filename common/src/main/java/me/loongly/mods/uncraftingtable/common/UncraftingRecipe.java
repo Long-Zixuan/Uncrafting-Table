@@ -1,9 +1,15 @@
 package me.loongly.mods.uncraftingtable.common;
 
 import io.netty.buffer.ByteBuf;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CraftingRecipe;
@@ -16,8 +22,10 @@ import net.minecraft.world.item.crafting.ShapelessRecipe;
 import net.minecraft.world.level.Level;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Reverse recipe lookup: given an input item, find every crafting-table recipe whose
@@ -53,6 +61,7 @@ public record UncraftingRecipe(String recipeId, int resultCount, List<Ingredient
     /** c:chests common tag — its first entry is an ender chest; force uncrafting to give a normal chest. */
     private static final String CHESTS_TAG = "c:chests";
     private static final String CHEST_ITEM = "minecraft:chest";
+    private static final TagKey<Item> CHESTS_TAG_KEY = TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "chests"));
 
     public static List<UncraftingRecipe> find(Level level, ItemStack input) {
         List<UncraftingRecipe> out = new ArrayList<>();
@@ -153,6 +162,36 @@ public record UncraftingRecipe(String recipeId, int resultCount, List<Ingredient
                 .orElse(false);
     }
 
+    /**
+     * c:chests 标签判断。
+     * 先照旧用 isTag 看原料的 tag id；再加一层兜底：如果原料的物品集合和 c:chests 标签内容
+     * 完全一致，也认作 c:chests（与 1.21.1 版的逻辑保持一致）。
+     */
+    private static boolean isChestsTag(Ingredient ingredient) {
+        if (ingredient.isCustom()) {
+            return false;
+        }
+        if (isTag(ingredient, CHESTS_TAG)) {
+            return true;
+        }
+        Optional<HolderSet.Named<Item>> tag = BuiltInRegistries.ITEM.get(CHESTS_TAG_KEY);
+        if (tag.isEmpty()) {
+            return false;
+        }
+        Set<Item> tagItems = new HashSet<>();
+        for (Holder<Item> holder : tag.get()) {
+            tagItems.add(holder.value());
+        }
+        if (tagItems.isEmpty()) {
+            return false;
+        }
+        Set<Item> ingredientItems = new HashSet<>();
+        for (Holder<Item> holder : ingredient.getValues()) {
+            ingredientItems.add(holder.value());
+        }
+        return ingredientItems.equals(tagItems);
+    }
+
     private static IngredientView resolve(Ingredient ingredient) {
         if (ingredient == null || ingredient.isEmpty()) {
             return new IngredientView("", 0);
@@ -164,7 +203,7 @@ public record UncraftingRecipe(String recipeId, int resultCount, List<Ingredient
                         return new IngredientView("", 0);
                     }
                     // c:chests 标签里排第一的是末影箱；拆解时把物品 id 换成普通箱子
-                    if (isTag(ingredient, CHESTS_TAG)) {
+                    if (isChestsTag(ingredient)) {
                         type = CHEST_ITEM;
                     }
                     return new IngredientView(type, 1);
