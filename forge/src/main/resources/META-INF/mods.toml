@@ -8,7 +8,7 @@ modId="uncrafting_table"
 version="${version}"
 displayName="Uncrafting Table"
 authors="LoongLy"
-description='''Uncrafting Table - uncraft crafting recipes'''
+description='''Uncrafting Table with upgrade for Sophisticated Backpacks'''
 displayURL="https://github.com/Long-Zixuan/Uncrafting-Table"
 logoFile="icon.png"
 
