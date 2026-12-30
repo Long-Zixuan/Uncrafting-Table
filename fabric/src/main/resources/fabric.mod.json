@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "id": "uncrafting_table",
+  "version": "${version}",
+  "name": "Uncrafting Table",
+  "description": "拆解台（Uncrafting Table）：放入物品查看并拆解其合成配方。",
+  "authors": [
+    {
+      "name": "LoongLy",
+      "contact": {
+        "homepage": "https://github.com/Long-Zixuan"
+      }
+    }
+  ],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "me.loongly.mods.uncraftingtable.fabric.UncraftingTableFabric"
+    ]
+  },
+  "depends": {
+    "minecraft": ">=1.21.1"
+  }
+}
