@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "uncrafting_table:block/uncrafting_table_top",
+    "down": "minecraft:block/oak_planks",
+    "up": "uncrafting_table:block/uncrafting_table_top",
+    "north": "minecraft:block/crafting_table_side",
+    "south": "minecraft:block/crafting_table_side",
+    "west": "minecraft:block/crafting_table_side",
+    "east": "minecraft:block/crafting_table_side"
+  }
+}
