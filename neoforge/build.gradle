@@ -1,0 +1,65 @@
+plugins {
+    id 'dev.architectury.loom' version '1.6-SNAPSHOT'
+}
+
+group = project.maven_group
+version = "${project.mod_version}+mc${project.minecraft_version}"
+
+base {
+    archivesName = project.archives_base_name
+}
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+sourceSets {
+    main {
+        java {
+            srcDir '../common/src/main/java'
+            srcDir '../common/src/desktop/java'
+            srcDir '../forge/src/main/java'
+        }
+        resources {
+            srcDir '../common/src/main/resources'
+            srcDir '../forge/src/main/resources'
+        }
+    }
+}
+
+loom {
+    forge {
+    }
+}
+
+repositories {
+    maven { url = uri('local-maven') }
+    maven { url "https://maven.neoforged.net/releases/" }
+    maven { url "https://maven.minecraftforge.net/" }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    mappings loom.officialMojangMappings()
+    forge "net.neoforged:forge:${project.loader_version}"
+
+    // Optional Sophisticated Backpacks / Core (compile + dev runtime only)
+    modImplementation files(
+            '../sb-libs/sophisticatedcore-1.20.1-1.5.54.2580.jar',
+            '../sb-libs/sophisticatedbackpacks-1.20.1-3.26.30.2323.jar'
+    )
+}
+
+processResources {
+    inputs.property "version", project.version
+    filesMatching("META-INF/mods.toml") {
+        expand "version": project.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.encoding = 'UTF-8'
+    it.options.release = 17
+}
