@@ -1036,7 +1036,13 @@
     "hover_control": "hover",
     "pressed_control": "pressed",
     "is_handle_button_move_event": true,
-    "button_mappings": [],
+    "button_mappings": [
+      {
+        "from_button_id": "button.menu_secondary_select",
+        "to_button_id": "#ut_secondary",
+        "mapping_type": "pressed"
+      }
+    ],
     "controls": [
       {
         "default": {

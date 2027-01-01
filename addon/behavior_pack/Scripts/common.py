@@ -11,7 +11,21 @@ except NameError:
     STRING_TYPES = (str,)
 
 MOD_NAME = 'UncraftingTable'
-MOD_VERSION = '1.0.4'
+MOD_VERSION = '1.0.8'
+
+# 临时右键诊断，定位后移除。
+RIGHT_CLICK_DEBUG_FILE = r'D:\MC_MOD\Uncrafting Table LeviLamina\NetEase\right_click_debug.log'
+
+
+def trace_right_click(message):
+    try:
+        import io
+        if not isinstance(message, type(u'')):
+            message = message.decode('utf-8', 'replace')
+        with io.open(RIGHT_CLICK_DEBUG_FILE, 'a', encoding='utf-8') as handle:
+            handle.write(message + u'\n')
+    except Exception:
+        pass
 
 SERVER_SYSTEM_NAME = 'UncraftingServerSystem'
 CLIENT_SYSTEM_NAME = 'UncraftingClientSystem'

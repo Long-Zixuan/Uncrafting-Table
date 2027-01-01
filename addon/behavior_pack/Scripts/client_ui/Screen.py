@@ -22,6 +22,7 @@ from Scripts.common import (
     TEXT_DURABILITY_BLOCKED,
     text_need_more,
     text_can_uncraft,
+    trace_right_click,
 )
 from Scripts.client_ui.layout import compute_layout, rect
 
@@ -66,6 +67,18 @@ class UncraftingScreen(ScreenNode):
         self._cursor_x = 0.0
         self._cursor_y = 0.0
         self._motion_comp = None
+        self._has_pointer = False
+        self._last_pointer_key = None
+        self._user32 = None
+        self._ctypes = None
+        self._native_mouse_unavailable = False
+        self._native_mouse_initialized = False
+        self._last_native_right_down = False
+        self._debug_update_seen = False
+        self._debug_native_logged = False
+        self._debug_pointer_logged = False
+        self._debug_mouse_error_logged = False
+        self._debug_hover_count = 0
 
     # ------------------------------------------------------------------ 生命周期
     @ViewBinder.binding(ViewBinder.BF_ButtonClickUp, '#ut_close')
@@ -77,6 +90,20 @@ class UncraftingScreen(ScreenNode):
                 self.system.RequestClose()
             else:
                 self._request({'action': 'close'})
+
+    @ViewBinder.binding(ViewBinder.BF_ButtonClickDown, '#ut_secondary')
+    def OnSecondaryButtonDown(self, args):
+        # 走原版容器槽位的同一套 UI 按钮映射：button.menu_secondary_select。
+        # 它不依赖全局 RightClickBeforeClientEvent，UI 打开时也能收到。
+        trace_right_click(u'ViewBinder secondary down args=%r' % (args,))
+        if self.system is not None:
+            self.system.OnSecondaryButtonDown()
+
+    @ViewBinder.binding(ViewBinder.BF_ButtonClickUp, '#ut_secondary')
+    def OnSecondaryButtonUp(self, args):
+        trace_right_click(u'ViewBinder secondary up')
+        if self.system is not None:
+            self.system.OnSecondaryButtonUp()
 
     def Create(self):
         self._created = True
@@ -350,6 +377,7 @@ class UncraftingScreen(ScreenNode):
         changed = abs(x - self._cursor_x) > 0.01 or abs(y - self._cursor_y) > 0.01
         self._cursor_x = x
         self._cursor_y = y
+        self._has_pointer = True
         if changed and self._geometry is not None and self._created:
             self._position_cursor_controls(self._geometry)
         return changed
@@ -363,11 +391,20 @@ class UncraftingScreen(ScreenNode):
                 self._motion_comp = clientApi.GetEngineCompFactory().CreateActorMotion(clientApi.GetLocalPlayerId())
             pos = self._motion_comp.GetMousePosition()
             if not isinstance(pos, (list, tuple)) or len(pos) < 2:
+                if not self._debug_mouse_error_logged:
+                    self._debug_mouse_error_logged = True
+                    trace_right_click(u'GetMousePosition invalid: %r' % (pos,))
                 return
             x = float(pos[0])
             y = float(pos[1])
-        except (AttributeError, RuntimeError, TypeError, ValueError):
+        except (AttributeError, RuntimeError, TypeError, ValueError) as error:
+            if not self._debug_mouse_error_logged:
+                self._debug_mouse_error_logged = True
+                trace_right_click(u'GetMousePosition exception: %r' % error)
             return
+        if not self._debug_pointer_logged:
+            self._debug_pointer_logged = True
+            trace_right_click(u'screen mousepos api x=%r y=%r geo=%r' % (x, y, geo['screen_width'] if self._geometry else None))
         if x != x or y != y:
             return
         geo = self._geometry
@@ -377,11 +414,128 @@ class UncraftingScreen(ScreenNode):
         if abs(x - self._cursor_x) > 0.05 or abs(y - self._cursor_y) > 0.05:
             self._cursor_x = x
             self._cursor_y = y
-            self._position_cursor_controls(geo)
+            if self._created:
+                self._position_cursor_controls(geo)
+        self._has_pointer = True
+
+    def _hit_test(self, x, y):
+        geo = self._geometry
+        if geo is None:
+            return None
+        r = geo['input']
+        if r[0] <= x < r[0] + r[2] and r[1] <= y < r[1] + r[3]:
+            return 'input'
+        for i, r in enumerate(geo['inventory']):
+            if r[0] <= x < r[0] + r[2] and r[1] <= y < r[1] + r[3]:
+                return 'inv_' + str(i)
+        return None
+
+    def GetHoverKeyAtPointer(self):
+        if not self._has_pointer:
+            return None
+        return self._hit_test(self._cursor_x, self._cursor_y)
+
+    def RefreshPointer(self):
+        """刷新鼠标位置并按实际槽位几何更新悬停，不依赖 Hover 回调是否派发。"""
+        if self._geometry is None:
+            return None
+        self._poll_mouse()
+        key = self.GetHoverKeyAtPointer()
+        if key != self._last_pointer_key:
+            self._last_pointer_key = key
+            if self.system is not None and hasattr(self.system, 'PointerHoverChanged'):
+                self.system.PointerHoverChanged(key)
+        return key
+
+    def _native_user32(self):
+        if self._user32 is not None:
+            return self._user32
+        if self._native_mouse_unavailable:
+            return None
+        try:
+            import ctypes
+
+            class NativePoint(ctypes.Structure):
+                _fields_ = [('x', ctypes.c_long), ('y', ctypes.c_long)]
+
+            class NativeRect(ctypes.Structure):
+                _fields_ = [
+                    ('left', ctypes.c_long), ('top', ctypes.c_long),
+                    ('right', ctypes.c_long), ('bottom', ctypes.c_long),
+                ]
+
+            user32 = ctypes.windll.user32
+            # 显式声明指针宽度与参数类型：64 位 Windows 的 HWND 不能用默认 c_int 接。
+            user32.GetForegroundWindow.restype = ctypes.c_void_p
+            user32.GetCursorPos.argtypes = [ctypes.POINTER(NativePoint)]
+            user32.GetCursorPos.restype = ctypes.c_int
+            user32.GetClientRect.argtypes = [ctypes.c_void_p, ctypes.POINTER(NativeRect)]
+            user32.GetClientRect.restype = ctypes.c_int
+            user32.ClientToScreen.argtypes = [ctypes.c_void_p, ctypes.POINTER(NativePoint)]
+            user32.ClientToScreen.restype = ctypes.c_int
+            user32.GetAsyncKeyState.argtypes = [ctypes.c_int]
+            user32.GetAsyncKeyState.restype = ctypes.c_short
+            self._ctypes = ctypes
+            self._native_point = NativePoint
+            self._native_rect = NativeRect
+            self._user32 = user32
+            return user32
+        except Exception as error:
+            trace_right_click(u'ctypes init failed: %r' % error)
+            self._native_mouse_unavailable = True
+            return None
+
+    def _poll_native_mouse(self):
+        """PC 兜底：某些 UI 按钮会吞掉全局右键事件，直接轮询系统右键状态。"""
+        user32 = self._native_user32()
+        if user32 is None:
+            return
+        ctypes = self._ctypes
+        try:
+            if not self._has_pointer:
+                # GetMousePosition 的坐标体系在不同版本可能不同；直接从 Win32
+                # 客户区坐标映射到 UI 坐标，保证右键命中的槽位与画面一致。
+                try:
+                    point = self._native_point()
+                    if user32.GetCursorPos(ctypes.byref(point)):
+                        hwnd = user32.GetForegroundWindow()
+                        rect = self._native_rect()
+                        origin = self._native_point(0, 0)
+                        if user32.GetClientRect(hwnd, ctypes.byref(rect)) and user32.ClientToScreen(hwnd, ctypes.byref(origin)):
+                            cw = float(rect.right - rect.left)
+                            ch = float(rect.bottom - rect.top)
+                            if cw > 0.0 and ch > 0.0 and self._geometry is not None:
+                                x = (float(point.x - origin.x) * self._geometry['screen_width']) / cw
+                                y = (float(point.y - origin.y) * self._geometry['screen_height']) / ch
+                                self._set_pointer(x, y)
+                except Exception:
+                    pass
+            down = bool(user32.GetAsyncKeyState(0x02) & 0x8000)
+            if not self._native_mouse_initialized:
+                # 打开界面的那一次右键可能仍按着；首次只记录状态，不触发分堆。
+                self._native_mouse_initialized = True
+                self._last_native_right_down = down
+                trace_right_click(u'native init down=%r pointer=%r cursor=(%.1f,%.1f) hwnd=%r' % (
+                    down, self._has_pointer, self._cursor_x, self._cursor_y, self._user32 is not None))
+                return
+            if down != self._last_native_right_down:
+                self._last_native_right_down = down
+                trace_right_click(u'native state change down=%r pointer=%r cursor=(%.1f,%.1f)' % (
+                    down, self._has_pointer, self._cursor_x, self._cursor_y))
+                if self.system is not None:
+                    if down and hasattr(self.system, 'OnNativeRightMouseDown'):
+                        self.system.OnNativeRightMouseDown()
+                    elif not down and hasattr(self.system, 'OnNativeRightMouseUp'):
+                        self.system.OnNativeRightMouseUp()
+        except Exception:
+            pass
 
     def Update(self):
         if not self._created or self._geometry is None:
             return
+        if not self._debug_update_seen:
+            self._debug_update_seen = True
+            trace_right_click(u'screen Update first call')
         try:
             size = self.GetBaseUIControl('/root').GetSize()
             if size and len(size) >= 2:
@@ -391,8 +545,9 @@ class UncraftingScreen(ScreenNode):
                     self.Relayout()
         except (AttributeError, RuntimeError, TypeError, ValueError):
             pass
-        if self.model and (self.model.get('cursor') or {}).get('type'):
-            self._poll_mouse()
+        if self.model is not None:
+            self.RefreshPointer()
+            self._poll_native_mouse()
 
     @staticmethod
     def _button_name(args):
@@ -403,6 +558,10 @@ class UncraftingScreen(ScreenNode):
 
     def _on_button(self, args):
         args = args if isinstance(args, dict) else {}
+        # 某些版本右键也会触发按钮 TouchUp；右键事件已单独处理过，避免再当成左键。
+        if self.system is not None and hasattr(self.system, 'ShouldSuppressButtonClick'):
+            if self.system.ShouldSuppressButtonClick():
+                return
         if 'TouchPosX' in args and 'TouchPosY' in args:
             self._set_pointer(args.get('TouchPosX'), args.get('TouchPosY'))
         name = self._button_name(args)
@@ -452,6 +611,9 @@ class UncraftingScreen(ScreenNode):
 
     def _on_hover_in(self, args):
         args = args if isinstance(args, dict) else {}
+        self._debug_hover_count += 1
+        if self._debug_hover_count <= 12:
+            trace_right_click(u'hover in %r' % self._button_name(args))
         if 'TouchPosX' in args and 'TouchPosY' in args:
             self._set_pointer(args.get('TouchPosX'), args.get('TouchPosY'))
         key = self._hover_key(self._button_name(args))
