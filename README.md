@@ -6,6 +6,12 @@
 
 Uncrafting Table is a mod for Minecraft that takes crafting recipes apart. Put an item into the uncrafting table to see every crafting recipe that produces it, then uncraft the item back into its ingredients.
 
+## Compatibility
+
+*   **Minecraft Bedrock Edition 26.70 and above** — works out of the box.
+*   **26.20 – 26.69** — works, but the **"Upcoming Creator Features"** experimental toggle must be enabled in the world settings (the `minecraft:block_entity` container is still experimental on these versions).
+*   Below 26.20 — not supported (no native block container / data-driven container screen).
+
 ![Uncrafting Table](https://cdn.modrinth.com/data/M39eI3Au/images/25d26fcf9eb414a7764e28dd652f9fa69882e300.png)
 
 ## Features
@@ -28,6 +34,12 @@ Uncrafting Table is a mod for Minecraft that takes crafting recipes apart. Put a
 [English](README.md) | **中文**
 
 Uncrafting Table（拆解台）是一个适用于 Minecraft 的 模组，可以把工作台配方「逆向拆解」：把物品放进拆解台，就能看到所有能产出它的工作台配方，然后把成品拆回原料。
+
+## 兼容性
+
+*   **Minecraft 基岩版 26.70 及以上** —— 直接可用。
+*   **26.20 ～ 26.69** —— 可以使用，但必须在世界设置里打开 **「即将推出的创作者功能 / Upcoming Creator Features」** 实验开关（这几个版本里方块实体容器 `minecraft:block_entity.container` 还是实验功能）。
+*   26.20 以下 —— 不支持（没有原生方块容器 / data-driven 容器界面）。
 
 ![拆解台](https://cdn.modrinth.com/data/M39eI3Au/images/25d26fcf9eb414a7764e28dd652f9fa69882e300.png)
 
