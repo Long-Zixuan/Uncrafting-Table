@@ -38,12 +38,14 @@ class UncraftingClientSystem(ClientSystem):
         self._right_last_key = None
         self._right_click_guard_until = 0.0
         self._right_click_expire_at = 0.0
-        # 0=Windows，1=iOS，2=Android。桌面端检测到触屏事件后也会切到触屏模式。
-        self._touch_mode = False
+        # 0=Windows，1=iOS，2=Android。触屏平台默认触屏交互；
+        # 混合设备按最近一次实际输入在触屏/键鼠之间切换。
+        self._touch_platform = False
         try:
-            self._touch_mode = clientApi.GetPlatform() != 0
+            self._touch_platform = clientApi.GetPlatform() != 0
         except (AttributeError, RuntimeError):
-            self._touch_mode = False
+            self._touch_platform = False
+        self._touch_mode = self._touch_platform
         self._listeners = []
         self._listen_events()
 
@@ -237,8 +239,10 @@ class UncraftingClientSystem(ClientSystem):
 
     def OnSecondaryButtonDown(self):
         """PC：由 button.menu_secondary_select 绑定触发，等价于原版右键。"""
-        if self._model is None or self._ui is None or self._touch_mode:
+        if self._model is None or self._ui is None:
             return
+        # 右键本身就是键鼠输入：即使之前处于触屏模式也立即切回。
+        self.OnMouseInput()
         self._begin_right_click(self._ui_hover_key())
 
     def OnSecondaryButtonUp(self):
@@ -254,9 +258,38 @@ class UncraftingClientSystem(ClientSystem):
         return self._right_down or time.time() < self._right_click_guard_until
 
     # ------------------------------------------------------------------ 触屏模式
+    def _switch_touch_mode(self, touch):
+        if self._touch_mode == touch:
+            return
+        self._touch_mode = touch
+        self._right_down = False
+        self._right_last_key = None
+        if self._ui is not None and hasattr(self._ui, 'ClearMouseHover'):
+            self._ui.ClearMouseHover()
+        # 切换输入方式时取消尚未完成的触屏槽位选择。
+        if self._model is not None:
+            try:
+                self.NotifyToServer(EVENT_ACTION, {
+                    'session': self._model.get('session', 0),
+                    'action': 'touch_cancel',
+                })
+            except (AttributeError, RuntimeError):
+                pass
+
     def OnTouchInput(self, args):
-        # 检测到触屏/长按输入后切换到触屏交互（长按=分堆/放一个）。
-        self._touch_mode = True
+        """检测到触屏事件后切回触屏 UI（点选槽位→点另一个槽位）。"""
+        self._switch_touch_mode(True)
+
+    def OnMouseInput(self, args=None):
+        """检测到鼠标悬浮/右键等键鼠事件后切回键鼠 UI。"""
+        self._switch_touch_mode(False)
+
+    def OnButtonDown(self, mouse_hovered):
+        """按钮按下时按“是否由真实鼠标悬浮”识别当前输入设备。"""
+        if mouse_hovered:
+            self.OnMouseInput()
+        elif self._touch_platform or self._touch_mode:
+            self.OnTouchInput({})
 
     def IsTouchMode(self):
         return bool(self._touch_mode)

@@ -68,6 +68,7 @@ class UncraftingScreen(ScreenNode):
         self._motion_comp = None
         self._has_pointer = False
         self._last_pointer_key = None
+        self._mouse_hover_button = None
 
     # ------------------------------------------------------------------ 生命周期
     @ViewBinder.binding(ViewBinder.BF_ButtonClickUp, '#ut_close')
@@ -125,10 +126,12 @@ class UncraftingScreen(ScreenNode):
             button = self._control(name).asButton()
             button.AddTouchEventParams({'isSwallow': True})
             button.SetButtonTouchUpCallback(self._on_button)
-            if name == 'btn_input' or name.startswith('btn_inv_'):
-                button.AddHoverEventParams()
-                button.SetButtonHoverInCallback(self._on_hover_in)
-                button.SetButtonHoverOutCallback(self._on_hover_out)
+            button.SetButtonTouchDownCallback(self._on_button_down)
+            # 悬浮回调只会由真实鼠标触发（F11 的模拟鼠标不会触发），
+            # 用它识别键鼠输入并切回键鼠交互。
+            button.AddHoverEventParams()
+            button.SetButtonHoverInCallback(self._on_hover_in)
+            button.SetButtonHoverOutCallback(self._on_hover_out)
 
     # ------------------------------------------------------------------ 布局
     def Relayout(self):
@@ -440,6 +443,15 @@ class UncraftingScreen(ScreenNode):
         if self.model is not None:
             self.RefreshPointer()
 
+    def _on_button_down(self, args):
+        args = args if isinstance(args, dict) else {}
+        name = self._button_name(args)
+        if self.system is not None and hasattr(self.system, 'OnButtonDown'):
+            self.system.OnButtonDown(self._mouse_hover_button == name)
+
+    def ClearMouseHover(self):
+        self._mouse_hover_button = None
+
     @staticmethod
     def _button_name(args):
         path = args.get('ButtonPath', '') if isinstance(args, dict) else ''
@@ -524,15 +536,24 @@ class UncraftingScreen(ScreenNode):
 
     def _on_hover_in(self, args):
         args = args if isinstance(args, dict) else {}
+        name = self._button_name(args)
+        if self.system is not None and hasattr(self.system, 'OnMouseInput'):
+            self.system.OnMouseInput()
+        self._mouse_hover_button = name
         if 'TouchPosX' in args and 'TouchPosY' in args:
             self._set_pointer(args.get('TouchPosX'), args.get('TouchPosY'))
-        key = self._hover_key(self._button_name(args))
+        key = self._hover_key(name)
         if key is not None and self.system is not None:
             self.system.SlotHoverIn(key, self._cursor_x, self._cursor_y)
 
     def _on_hover_out(self, args):
         args = args if isinstance(args, dict) else {}
-        key = self._hover_key(self._button_name(args))
+        name = self._button_name(args)
+        if self.system is not None and hasattr(self.system, 'OnMouseInput'):
+            self.system.OnMouseInput()
+        if self._mouse_hover_button == name:
+            self._mouse_hover_button = None
+        key = self._hover_key(name)
         if key is not None and self.system is not None:
             self.system.SlotHoverOut(key)
 
