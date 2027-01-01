@@ -182,3 +182,32 @@ def click_slot(cursor, slot, right, max_stack_for):
     if target is not None and stack_count(target) <= 0:
         target = None
     return cur, target
+
+
+def swap_slots(first, second, max_stack_for):
+    """触屏版“选中一个槽位，再点另一个槽位”的规则。
+
+    - 不同物品：交换两个槽的内容；
+    - 一个为空：把非空物品移动到另一个槽（等价于和空槽互换）；
+    - 同类物品：优先合并到第二个点选的槽，超出部分留在第一个槽；
+    - 第二次点选的槽已满且同类：保持不变。
+    返回 (第一个槽的新内容, 第二个槽的新内容)，不修改传入字典。
+    """
+    a = None if is_empty(first) else clone_stack(first)
+    b = None if is_empty(second) else clone_stack(second)
+    if a is None and b is None:
+        return None, None
+    if a is None or b is None:
+        # 和空槽互换：有物品的槽移到空槽中。
+        return b, a
+    if not same_stack(a, b):
+        return b, a
+    maximum = int(max_stack_for(item_name(b), item_aux(b)) or 64)
+    room = max(0, maximum - stack_count(b))
+    move = min(stack_count(a), room)
+    if move > 0:
+        b['count'] = stack_count(b) + move
+        a['count'] = stack_count(a) - move
+        if stack_count(a) <= 0:
+            a = None
+    return a, b

@@ -37,6 +37,7 @@ from Scripts.stack_logic import (
     same_stack,
     plain_for_merge,
     click_slot,
+    swap_slots,
 )
 
 ServerSystem = serverApi.GetServerSystemCls()
@@ -69,6 +70,7 @@ class _Session(object):
         self.session_id = session_id
         self.input = None
         self.cursor = None
+        self.selected = None
         self.recipes = []
         self.last_model = None
 
@@ -357,6 +359,50 @@ class UncraftingServerSystem(ServerSystem):
         session.input = slot
         self._recompute_recipes(session)
 
+    def _touch_get_slot(self, session, inventory, token):
+        area, index = token
+        if area == 'input':
+            return session.input
+        if 0 <= index < len(inventory):
+            return inventory[index]
+        return None
+
+    def _touch_tap(self, session, player_id, area, index):
+        """触屏“点选槽位”交互：先选中，再点另一个槽位交换或合并。"""
+        if area == 'input':
+            target = ('input', 0)
+        elif area == 'inv':
+            index = _int_or(index, -1)
+            if index < 0 or index >= INVENTORY_SLOTS:
+                return
+            target = ('inv', index)
+        else:
+            return
+        selected = session.selected
+        if selected is None:
+            session.selected = target
+            return
+        if selected == target:
+            session.selected = None
+            return
+        inventory = self._all_items(player_id)
+        first = self._touch_get_slot(session, inventory, selected)
+        second = self._touch_get_slot(session, inventory, target)
+        new_first, new_second = swap_slots(first, second, self._max_stack)
+        changes = {}
+        if selected[0] == 'inv':
+            changes[(ITEM_POS_INVENTORY, selected[1])] = new_first
+        if target[0] == 'inv':
+            changes[(ITEM_POS_INVENTORY, target[1])] = new_second
+        if changes and not self._set_slots(player_id, changes):
+            return
+        if selected[0] == 'input':
+            session.input = new_first
+        if target[0] == 'input':
+            session.input = new_second
+        session.selected = None
+        self._recompute_recipes(session)
+
     def _player_drop_position(self, player_id):
         factory = serverApi.GetEngineCompFactory()
         pos = factory.CreatePos(player_id).GetFootPos()
@@ -465,6 +511,7 @@ class UncraftingServerSystem(ServerSystem):
         right = args.get('button', '') == 'right'
         try:
             if action == 'click':
+                session.selected = None
                 area = args.get('area', '')
                 if area == 'inv':
                     self._click_inventory(session, player_id, _int_or(args.get('index', -1), -1), right)
@@ -472,10 +519,18 @@ class UncraftingServerSystem(ServerSystem):
                     self._click_input(session, right)
                 self._sync(player_id)
             elif action == 'drop':
+                session.selected = None
                 self._drop_cursor(session, player_id, _int_or(args.get('count', -1), -1))
                 self._sync(player_id)
             elif action == 'take_output':
+                session.selected = None
                 self._take_output(session, player_id, args.get('recipe', ''))
+                self._sync(player_id)
+            elif action == 'touch_tap':
+                self._touch_tap(session, player_id, args.get('area', ''), args.get('index', -1))
+                self._sync(player_id)
+            elif action == 'touch_cancel':
+                session.selected = None
                 self._sync(player_id)
             elif action == 'close':
                 self._close_session(player_id, notify=True, return_items=True)

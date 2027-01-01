@@ -4,20 +4,20 @@
     "name": "拆解台 · 网易版行为包",
     "description": "把工作台配方逆向拆解。服务端权威；复刻 Levi 拆解台。",
     "uuid": "ef3ccfbb-16ec-43a7-8c97-c5c3177c9f24",
-    "version": [1, 0, 8],
+    "version": [1, 1, 1],
     "min_engine_version": [1, 21, 0]
   },
   "modules": [
     {
       "type": "data",
       "uuid": "df0aa9d1-798f-4457-a5ab-6da239f28b8c",
-      "version": [1, 0, 8]
+      "version": [1, 1, 1]
     }
   ],
   "dependencies": [
     {
       "uuid": "fcc474c6-48b7-46d7-a8b2-7e7c5d1bece0",
-      "version": [1, 0, 8]
+      "version": [1, 1, 1]
     }
   ]
 }
