@@ -5,6 +5,7 @@
 """
 
 import math
+import time
 
 try:
     import mod.client.extraClientApi as clientApi
@@ -22,6 +23,9 @@ from Scripts.common import (
     TEXT_DURABILITY_BLOCKED,
     text_need_more,
     text_can_uncraft,
+    NORMAL_BACKGROUND,
+    SPRING_FESTIVAL_BACKGROUND,
+    is_spring_festival,
 )
 from Scripts.client_ui.layout import compute_layout, rect
 
@@ -31,6 +35,9 @@ ViewBinder = clientApi.GetViewBinderCls()
 TEXT_COLOR = (0.298, 0.298, 0.298)
 COUNT_COLOR = (1.0, 1.0, 1.0)
 WARN_COLOR = (0.82, 0.12, 0.12)
+FESTIVAL_TITLE_COLOR = (1.0, 0.88, 0.52)
+FESTIVAL_TEXT_COLOR = (1.0, 0.93, 0.72)
+FESTIVAL_WARN_COLOR = (1.0, 0.76, 0.26)
 
 try:
     _TEXT_TYPE = unicode
@@ -69,6 +76,8 @@ class UncraftingScreen(ScreenNode):
         self._has_pointer = False
         self._last_pointer_key = None
         self._mouse_hover_button = None
+        self._festival_bg_applied = None
+        self._next_festival_check = 0.0
 
     # ------------------------------------------------------------------ 生命周期
     @ViewBinder.binding(ViewBinder.BF_ButtonClickUp, '#ut_close')
@@ -98,11 +107,14 @@ class UncraftingScreen(ScreenNode):
         self._bind_controls()
         self._control('title').asLabel().SetText(_native_text(TEXT_TITLE))
         self.Relayout()
+        self._refresh_background()
 
     def Destroy(self):
         self._created = False
         self._controls = {}
         self._icon_state = {}
+        self._festival_bg_applied = None
+        self._next_festival_check = 0.0
 
     def ApplyModel(self, model):
         self.model = model
@@ -305,15 +317,17 @@ class UncraftingScreen(ScreenNode):
 
         input_slot = model.get('input') or _empty_view()
         blocked = bool(model.get('inputBlocked', False))
+        normal_text_color = FESTIVAL_TEXT_COLOR if self._festival_bg_applied else TEXT_COLOR
+        warning_color = FESTIVAL_WARN_COLOR if self._festival_bg_applied else WARN_COLOR
         if not input_slot.get('type') or int(input_slot.get('count', 0)) <= 0:
             status = TEXT_EMPTY_HINT
-            status_color = TEXT_COLOR
+            status_color = normal_text_color
         elif blocked:
             status = TEXT_DURABILITY_BLOCKED
-            status_color = WARN_COLOR
+            status_color = warning_color
         elif not recipes:
             status = TEXT_NO_RECIPE
-            status_color = TEXT_COLOR
+            status_color = normal_text_color
         else:
             rec = recipes[self.page]
             result_count = max(1, int(rec.get('resultCount', 1) or 1))
@@ -322,7 +336,7 @@ class UncraftingScreen(ScreenNode):
                 status = text_need_more(self.page + 1, len(recipes), result_count, int(input_slot.get('count', 0)))
             else:
                 status = text_can_uncraft(self.page + 1, len(recipes), times)
-            status_color = TEXT_COLOR
+            status_color = normal_text_color
         status_label = self._control('status').asLabel()
         status_label.SetText(_native_text(status))
         status_label.SetTextColor(status_color)
@@ -456,6 +470,9 @@ class UncraftingScreen(ScreenNode):
     def Update(self):
         if not self._created or self._geometry is None:
             return
+        now = time.time()
+        if now >= self._next_festival_check:
+            self._refresh_background(now)
         try:
             size = self.GetBaseUIControl('/root').GetSize()
             if size and len(size) >= 2:
@@ -467,6 +484,35 @@ class UncraftingScreen(ScreenNode):
             pass
         if self.model is not None:
             self.RefreshPointer()
+
+    def _refresh_background(self, now=None):
+        """春节及除夕使用生成的红黄背景；界面一直打开跨过午夜也会在 30 秒内刷新。"""
+        try:
+            festival = is_spring_festival(now)
+        except Exception:
+            festival = False
+        if now is None:
+            now = time.time()
+        self._next_festival_check = now + 30.0
+        if self._festival_bg_applied == festival:
+            return
+        path = SPRING_FESTIVAL_BACKGROUND if festival else NORMAL_BACKGROUND
+        try:
+            self._control('panel_bg').asImage().SetSprite(path)
+            self._festival_bg_applied = festival
+        except (AttributeError, RuntimeError, TypeError, ValueError):
+            return
+        self._apply_festival_text_colors(festival)
+        if self._created and self.model is not None:
+            self._render_model()
+
+    def _apply_festival_text_colors(self, festival):
+        label_color = FESTIVAL_TITLE_COLOR if festival else TEXT_COLOR
+        for name in ('title', 'prev_label', 'next_label'):
+            try:
+                self._control(name).asLabel().SetTextColor(label_color)
+            except (AttributeError, RuntimeError, TypeError, ValueError):
+                pass
 
     def _on_button_down(self, args):
         args = args if isinstance(args, dict) else {}
