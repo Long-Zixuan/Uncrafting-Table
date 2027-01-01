@@ -195,13 +195,25 @@ function renderButtons(s, c) {
 }
 
 function cleanButtons(player) {
-    const bag = getBag(player);
-    if (!bag) return;
+    // The page-arrow button quick-moves its marker paper: catch it wherever it lands.
     try {
-        for (let i = 0; i < bag.size; i++) {
-            const st = bag.getItem(i);
-            if (st && st.typeId === "minecraft:paper" && (isButton(st, "<") || isButton(st, ">"))) {
-                bag.setItem(i, undefined);
+        const bag = getBag(player);
+        if (bag) {
+            for (let i = 0; i < bag.size; i++) {
+                const st = bag.getItem(i);
+                if (st && st.typeId === "minecraft:paper" && (isButton(st, "<") || isButton(st, ">"))) {
+                    bag.setItem(i, undefined);
+                }
+            }
+        }
+    } catch (e) { /* ignore */ }
+    try {
+        // ... including the cursor ("carried item") - otherwise a paper "<" stays in the player's hand.
+        const cursor = player.getComponent("minecraft:cursor_inventory");
+        if (cursor) {
+            const it = cursor.item;
+            if (it && it.typeId === "minecraft:paper" && (isButton(it, "<") || isButton(it, ">"))) {
+                cursor.clear();
             }
         }
     } catch (e) { /* ignore */ }
@@ -277,6 +289,7 @@ function tickState(s) {
     }
 
     const player = nearestPlayer(block);
+    if (player) cleanButtons(player);
 
     // ---- page buttons (slots 10/11) ----
     if (s.recipes.length > 1) {
@@ -387,23 +400,24 @@ system.runInterval(() => {
 // --------------------------------------------------------------------------------------------
 
 function statusText(s, c) {
+    // Plain English UI text (the JSON UI status label shows this string as-is).
     const input = c.getItem(SLOT_INPUT);
-    if (!input) return "把物品放入输入槽";
-    if (isDamaged(input)) return "耐久度未满，无法拆解";
+    if (!input) return "Put an item in the input slot";
+    if (isDamaged(input)) return "Durability must be full to uncraft";
     if (s.recipes.length === 0) {
         const all = s.allRecipes || [];
         if (all.length > 0) {
             let need = all[0].rc;
             for (const r of all) if (r.rc < need) need = r.rc;
-            return `需要 ${need} 个才能拆解（当前 ${input.amount} 个）`;
+            return `Recipe 1/${all.length} · needs ${need} to uncraft (have ${input.amount})`;
         }
-        return "该物品没有可拆解的配方";
+        return "This item has no uncrafting recipe";
     }
     const rec = s.recipes[s.page];
-    if (!rec) return "该物品没有可拆解的配方";
+    if (!rec) return "This item has no uncrafting recipe";
     const times = Math.floor(input.amount / rec.rc);
-    if (times <= 0) return `配方 ${s.page + 1}/${s.recipes.length} · 需要 ${rec.rc} 个才能拆解（当前 ${input.amount} 个）`;
-    return `配方 ${s.page + 1}/${s.recipes.length} · 可拆解 ${times} 次`;
+    if (times <= 0) return `Recipe ${s.page + 1}/${s.recipes.length} · needs ${rec.rc} to uncraft (have ${input.amount})`;
+    return `Recipe ${s.page + 1}/${s.recipes.length} · can uncraft ${times} times`;
 }
 
 function updateStatus(s, c) {
@@ -418,6 +432,41 @@ function updateStatus(s, c) {
     const st = new ItemStack("minecraft:paper", 1);
     st.nameTag = text;
     c.setItem(SLOT_STATUS, st);
+}
+
+
+// --------------------------------------------------------------------------------------------
+// breaking the table: clear the hidden slots first (no stray "<" paper / preview items),
+// then drop only the table item + the input item itself.
+// --------------------------------------------------------------------------------------------
+
+world.beforeEvents.playerBreakBlock.subscribe((ev) => {
+    try {
+        if (!ev.block || ev.block.typeId !== TABLE_BLOCK) return;
+        ev.cancel = true;
+        const block = ev.block;
+        system.run(() => breakTable(block));
+    } catch (e) { /* ignore */ }
+});
+
+function breakTable(block) {
+    try {
+        const c = containerOf(block);
+        let inputStack;
+        if (c) {
+            inputStack = c.getItem(SLOT_INPUT);
+            for (let i = 0; i < 27; i++) c.setItem(i, undefined);
+        }
+        const loc = { x: block.location.x + 0.5, y: block.location.y + 0.5, z: block.location.z + 0.5 };
+        const dim = block.dimension;
+        const key = blockKey(block);
+        block.setType("minecraft:air");
+        states.delete(key);
+        dim.spawnItem(new ItemStack("uncrafting_table:uncrafting_table", 1), loc);
+        if (inputStack) dim.spawnItem(inputStack, loc);
+    } catch (e) {
+        console.warn("[uncrafting_table] break error: " + e);
+    }
 }
 
 console.warn("[uncrafting_table] Uncrafting Table (Bedrock JS) loaded");

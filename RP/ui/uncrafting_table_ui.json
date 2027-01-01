@@ -43,7 +43,7 @@
          {
           "title": {
            "type": "label",
-           "text": "拆解台",
+           "text": "Uncrafting Table",
            "anchor_from": "top_left",
            "anchor_to": "top_left",
            "offset": [
