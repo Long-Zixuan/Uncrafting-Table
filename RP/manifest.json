@@ -1,0 +1,45 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Uncrafting Table Resource Pack",
+    "description": "Uncrafting Table BE Addon \n By LoongLy",
+    "uuid": "31de43d0-08c2-401c-8c76-9adc993d23ef",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      20
+    ]
+  },
+  "modules": [
+    {
+      "type": "resources",
+      "uuid": "df8ee817-3d90-47f0-8949-640bd623d0ae",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "metadata": {
+    "authors": [
+      "LoongLy"
+    ],
+    "product_type": "addon"
+  },
+  "dependencies": [
+    {
+      "uuid": "6c002bd6-239c-4f82-8f6d-413d79ec3e20",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ]
+}

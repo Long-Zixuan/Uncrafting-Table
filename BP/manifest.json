@@ -1,0 +1,60 @@
+{
+  "format_version": 2,
+  "header": {
+    "name": "Uncrafting Table Behavior Pack",
+    "description": "Uncrafting Table BE Addon \n by LoongLy",
+    "uuid": "6c002bd6-239c-4f82-8f6d-413d79ec3e20",
+    "version": [
+      1,
+      0,
+      0
+    ],
+    "min_engine_version": [
+      1,
+      26,
+      20
+    ]
+  },
+  "modules": [
+    {
+      "type": "data",
+      "uuid": "fe91a917-0e6d-4c8b-8aa7-d05de354db45",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    },
+    {
+      "type": "script",
+      "language": "javascript",
+      "uuid": "aec4fdf1-be82-41be-9178-663d6748a661",
+      "version": [
+        1,
+        0,
+        0
+      ],
+      "entry": "scripts/main.js"
+    }
+  ],
+  "dependencies": [
+    {
+      "module_name": "@minecraft/server",
+      "version": "2.4.0"
+    },
+    {
+      "uuid": "31de43d0-08c2-401c-8c76-9adc993d23ef",
+      "version": [
+        1,
+        0,
+        0
+      ]
+    }
+  ],
+  "metadata": {
+    "authors": [
+      "LoongLy"
+    ],
+    "product_type": "addon"
+  }
+}
