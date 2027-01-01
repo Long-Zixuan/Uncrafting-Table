@@ -1,0 +1,14 @@
+{
+  "format_version": [1, 1, 0],
+  "uncrafting_table:uncrafting_table": {
+    "textures": {
+      "up": "uncrafting_table:uncrafting_table_top",
+      "down": "crafting_table_top",
+      "north": "crafting_table_front",
+      "south": "crafting_table_side",
+      "east": "crafting_table_side",
+      "west": "crafting_table_side"
+    },
+    "sound": "wood"
+  }
+}

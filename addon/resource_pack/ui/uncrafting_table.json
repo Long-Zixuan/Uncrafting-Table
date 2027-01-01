@@ -1,0 +1,1091 @@
+{
+  "namespace": "uncrafting_table",
+  "main": {
+    "type": "screen",
+    "render_game_behind": true,
+    "render_only_when_topmost": true,
+    "is_showing_menu": true,
+    "absorbs_input": true,
+    "should_steal_mouse": false,
+    "close_on_player_hurt": false,
+    "force_render_below": false,
+    "button_mappings": [
+      {
+        "from_button_id": "button.menu_cancel",
+        "to_button_id": "#ut_close",
+        "mapping_type": "global"
+      },
+      {
+        "from_button_id": "button.menu_inventory_cancel",
+        "to_button_id": "#ut_close",
+        "mapping_type": "global"
+      }
+    ],
+    "controls": [
+      {
+        "root@uncrafting_table.root_panel": {}
+      }
+    ]
+  },
+  "root_panel": {
+    "type": "panel",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "offset": [
+      0,
+      0
+    ],
+    "layer": 0,
+    "controls": [
+      {
+        "overlay@uncrafting_table.overlay": {}
+      },
+      {
+        "panel_bg@uncrafting_table.panel_bg": {}
+      },
+      {
+        "title@uncrafting_table.title": {}
+      },
+      {
+        "status@uncrafting_table.status": {}
+      },
+      {
+        "prev_label@uncrafting_table.small_label": {
+          "text": "<",
+          "visible": false
+        }
+      },
+      {
+        "next_label@uncrafting_table.small_label": {
+          "text": ">",
+          "visible": false
+        }
+      },
+      {
+        "input_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "input_count@uncrafting_table.count_label": {}
+      },
+      {
+        "input_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "input_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "out_0_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "out_0_count@uncrafting_table.count_label": {}
+      },
+      {
+        "out_1_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "out_1_count@uncrafting_table.count_label": {}
+      },
+      {
+        "out_2_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "out_2_count@uncrafting_table.count_label": {}
+      },
+      {
+        "out_3_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "out_3_count@uncrafting_table.count_label": {}
+      },
+      {
+        "out_4_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "out_4_count@uncrafting_table.count_label": {}
+      },
+      {
+        "out_5_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "out_5_count@uncrafting_table.count_label": {}
+      },
+      {
+        "out_6_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "out_6_count@uncrafting_table.count_label": {}
+      },
+      {
+        "out_7_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "out_7_count@uncrafting_table.count_label": {}
+      },
+      {
+        "out_8_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "out_8_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_0_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_0_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_0_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_0_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_1_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_1_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_1_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_1_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_2_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_2_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_2_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_2_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_3_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_3_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_3_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_3_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_4_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_4_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_4_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_4_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_5_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_5_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_5_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_5_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_6_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_6_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_6_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_6_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_7_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_7_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_7_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_7_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_8_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_8_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_8_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_8_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_9_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_9_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_9_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_9_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_10_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_10_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_10_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_10_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_11_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_11_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_11_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_11_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_12_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_12_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_12_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_12_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_13_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_13_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_13_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_13_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_14_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_14_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_14_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_14_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_15_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_15_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_15_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_15_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_16_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_16_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_16_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_16_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_17_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_17_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_17_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_17_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_18_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_18_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_18_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_18_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_19_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_19_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_19_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_19_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_20_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_20_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_20_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_20_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_21_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_21_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_21_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_21_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_22_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_22_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_22_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_22_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_23_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_23_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_23_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_23_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_24_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_24_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_24_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_24_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_25_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_25_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_25_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_25_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_26_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_26_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_26_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_26_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_27_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_27_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_27_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_27_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_28_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_28_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_28_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_28_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_29_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_29_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_29_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_29_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_30_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_30_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_30_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_30_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_31_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_31_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_31_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_31_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_32_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_32_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_32_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_32_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_33_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_33_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_33_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_33_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_34_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_34_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_34_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_34_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "inv_35_icon@uncrafting_table.item_renderer": {}
+      },
+      {
+        "inv_35_count@uncrafting_table.count_label": {}
+      },
+      {
+        "inv_35_bar_bg@uncrafting_table.bar_bg": {}
+      },
+      {
+        "inv_35_bar_fill@uncrafting_table.bar_fill": {}
+      },
+      {
+        "cursor_icon@uncrafting_table.cursor_icon": {}
+      },
+      {
+        "cursor_count@uncrafting_table.cursor_count": {}
+      },
+      {
+        "cursor_bar_bg@uncrafting_table.cursor_bar_bg": {}
+      },
+      {
+        "cursor_bar_fill@uncrafting_table.cursor_bar_fill": {}
+      },
+      {
+        "background@uncrafting_table.invisible_button": {
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "layer": 15
+        }
+      },
+      {
+        "btn_input@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_out_0@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_out_1@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_out_2@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_out_3@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_out_4@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_out_5@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_out_6@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_out_7@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_out_8@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_0@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_1@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_2@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_3@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_4@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_5@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_6@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_7@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_8@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_9@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_10@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_11@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_12@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_13@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_14@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_15@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_16@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_17@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_18@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_19@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_20@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_21@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_22@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_23@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_24@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_25@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_26@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_27@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_28@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_29@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_30@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_31@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_32@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_33@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_34@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_inv_35@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_prev@uncrafting_table.invisible_button": {}
+      },
+      {
+        "btn_next@uncrafting_table.invisible_button": {}
+      }
+    ]
+  },
+  "overlay": {
+    "type": "image",
+    "texture": "textures/ui/white_background",
+    "size": [
+      "100%",
+      "100%"
+    ],
+    "layer": 0,
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "offset": [
+      0,
+      0
+    ],
+    "keep_ratio": false,
+    "color": [
+      0,
+      0,
+      0
+    ],
+    "alpha": 0.5
+  },
+  "panel_bg": {
+    "type": "image",
+    "texture": "textures/ui/uncrafting_table",
+    "size": [
+      175,
+      164
+    ],
+    "layer": 1,
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "offset": [
+      0,
+      0
+    ],
+    "keep_ratio": false,
+    "visible": true
+  },
+  "title": {
+    "type": "label",
+    "text": "拆解台",
+    "localize": false,
+    "color": [
+      0.298,
+      0.298,
+      0.298
+    ],
+    "size": [
+      159,
+      12
+    ],
+    "layer": 5,
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "offset": [
+      0,
+      0
+    ],
+    "text_alignment": "left",
+    "shadow": false,
+    "font_size": "normal",
+    "font_scale_factor": 0.9,
+    "visible": true
+  },
+  "status": {
+    "type": "label",
+    "text": "把物品放入输入槽",
+    "localize": false,
+    "color": [
+      0.298,
+      0.298,
+      0.298
+    ],
+    "size": [
+      300,
+      10
+    ],
+    "layer": 5,
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "offset": [
+      0,
+      0
+    ],
+    "text_alignment": "left",
+    "shadow": false,
+    "font_size": "normal",
+    "font_scale_factor": 0.6,
+    "visible": true
+  },
+  "small_label": {
+    "type": "label",
+    "text": "",
+    "localize": false,
+    "color": [
+      0.298,
+      0.298,
+      0.298
+    ],
+    "size": [
+      10,
+      12
+    ],
+    "layer": 5,
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "offset": [
+      0,
+      0
+    ],
+    "text_alignment": "left",
+    "shadow": false,
+    "font_size": "normal",
+    "font_scale_factor": 0.9,
+    "visible": false
+  },
+  "count_label": {
+    "type": "label",
+    "text": "",
+    "localize": false,
+    "color": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "size": [
+      40,
+      9
+    ],
+    "layer": 12,
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "offset": [
+      0,
+      0
+    ],
+    "text_alignment": "right",
+    "shadow": false,
+    "font_size": "normal",
+    "font_scale_factor": 0.8,
+    "visible": false
+  },
+  "cursor_count": {
+    "type": "label",
+    "text": "",
+    "localize": false,
+    "color": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "size": [
+      40,
+      9
+    ],
+    "layer": 13,
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "offset": [
+      0,
+      0
+    ],
+    "text_alignment": "right",
+    "shadow": false,
+    "font_size": "normal",
+    "font_scale_factor": 0.8,
+    "visible": false
+  },
+  "item_renderer": {
+    "type": "custom",
+    "renderer": "inventory_item_renderer",
+    "size": [
+      1,
+      1
+    ],
+    "layer": 10,
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "offset": [
+      0,
+      0
+    ],
+    "visible": false
+  },
+  "cursor_icon": {
+    "type": "custom",
+    "renderer": "inventory_item_renderer",
+    "size": [
+      1,
+      1
+    ],
+    "layer": 12,
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "offset": [
+      0,
+      0
+    ],
+    "visible": false
+  },
+  "bar_bg": {
+    "type": "image",
+    "texture": "textures/ui/white_background",
+    "size": [
+      13,
+      2
+    ],
+    "layer": 13,
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "offset": [
+      0,
+      0
+    ],
+    "keep_ratio": false,
+    "visible": false,
+    "color": [
+      0,
+      0,
+      0
+    ]
+  },
+  "bar_fill": {
+    "type": "image",
+    "texture": "textures/ui/white_background",
+    "size": [
+      13,
+      1
+    ],
+    "layer": 13,
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "offset": [
+      0,
+      0
+    ],
+    "keep_ratio": false,
+    "visible": false,
+    "color": [
+      1,
+      1,
+      1
+    ]
+  },
+  "cursor_bar_bg": {
+    "type": "image",
+    "texture": "textures/ui/white_background",
+    "size": [
+      13,
+      2
+    ],
+    "layer": 14,
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "offset": [
+      0,
+      0
+    ],
+    "keep_ratio": false,
+    "visible": false,
+    "color": [
+      0,
+      0,
+      0
+    ]
+  },
+  "cursor_bar_fill": {
+    "type": "image",
+    "texture": "textures/ui/white_background",
+    "size": [
+      13,
+      1
+    ],
+    "layer": 14,
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "offset": [
+      0,
+      0
+    ],
+    "keep_ratio": false,
+    "visible": false,
+    "color": [
+      1,
+      1,
+      1
+    ]
+  },
+  "invisible_button@common.button": {
+    "type": "button",
+    "size": [
+      16,
+      16
+    ],
+    "layer": 30,
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "offset": [
+      0,
+      0
+    ],
+    "default_control": "default",
+    "hover_control": "hover",
+    "pressed_control": "pressed",
+    "is_handle_button_move_event": true,
+    "button_mappings": [],
+    "controls": [
+      {
+        "default": {
+          "type": "panel",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "anchor_from": "center",
+          "anchor_to": "center",
+          "offset": [
+            0,
+            0
+          ],
+          "alpha": 0.0
+        }
+      },
+      {
+        "hover": {
+          "type": "panel",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "anchor_from": "center",
+          "anchor_to": "center",
+          "offset": [
+            0,
+            0
+          ],
+          "alpha": 0.0
+        }
+      },
+      {
+        "pressed": {
+          "type": "panel",
+          "size": [
+            "100%",
+            "100%"
+          ],
+          "anchor_from": "center",
+          "anchor_to": "center",
+          "offset": [
+            0,
+            0
+          ],
+          "alpha": 0.0
+        }
+      }
+    ]
+  }
+}

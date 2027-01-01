@@ -1,0 +1,230 @@
+# -*- coding: utf-8 -*-
+"""拆解台客户端：注册界面、接收服务端模型、转发玩家操作意图。"""
+
+try:
+    import mod.client.extraClientApi as clientApi
+except ImportError:
+    import client.extraClientApi as clientApi
+
+from Scripts.common import (
+    MOD_NAME,
+    CLIENT_SYSTEM_NAME,
+    SERVER_SYSTEM_NAME,
+    UI_REGISTER_NAME,
+    UI_CLASS_PATH,
+    UI_SCREEN_DEF,
+    EVENT_ACTION,
+    EVENT_OPEN,
+    EVENT_UPDATE,
+    EVENT_CLOSE,
+)
+
+ClientSystem = clientApi.GetClientSystemCls()
+ENGINE_NAMESPACE = clientApi.GetEngineNamespace()
+ENGINE_SYSTEM = clientApi.GetEngineSystemName()
+
+
+class UncraftingClientSystem(ClientSystem):
+    def __init__(self, namespace, systemName):
+        ClientSystem.__init__(self, namespace, systemName)
+        self._registered = False
+        self._ui = None
+        self._model = None
+        self._closing_by_server = False
+        self._right_down = False
+        self._hover_key = None
+        self._right_last_key = None
+        self._listeners = []
+        self._listen_events()
+
+    # ------------------------------------------------------------------ 事件
+    def _listen_events(self):
+        self._listen(ENGINE_NAMESPACE, ENGINE_SYSTEM, 'UiInitFinished', self.OnUiInitFinished)
+        self._listen(ENGINE_NAMESPACE, ENGINE_SYSTEM, 'PopScreenEvent', self.OnPopScreen)
+        self._listen(ENGINE_NAMESPACE, ENGINE_SYSTEM, 'ScreenSizeChangedClientEvent', self.OnScreenSizeChanged)
+        self._listen(ENGINE_NAMESPACE, ENGINE_SYSTEM, 'RightClickBeforeClientEvent', self.OnRightClickBefore)
+        self._listen(ENGINE_NAMESPACE, ENGINE_SYSTEM, 'RightClickReleaseClientEvent', self.OnRightClickRelease)
+        self._listen(ENGINE_NAMESPACE, ENGINE_SYSTEM, 'OnKeyPressInGame', self.OnKeyPressInGame)
+        self._listen(MOD_NAME, SERVER_SYSTEM_NAME, EVENT_OPEN, self.OnOpen)
+        self._listen(MOD_NAME, SERVER_SYSTEM_NAME, EVENT_UPDATE, self.OnUpdate)
+        self._listen(MOD_NAME, SERVER_SYSTEM_NAME, EVENT_CLOSE, self.OnClose)
+        # EVENT_ACTION 是客户端发给服务端的事件，服务端监听，客户端不需要监听。
+
+    def _listen(self, namespace, system, event, callback):
+        self.ListenForEvent(namespace, system, event, self, callback)
+        self._listeners.append((namespace, system, event, callback))
+
+    def Destroy(self):
+        for namespace, system, event, callback in self._listeners:
+            try:
+                self.UnListenForEvent(namespace, system, event, self, callback)
+            except (AttributeError, RuntimeError):
+                pass
+        self._listeners = []
+        self._ui = None
+        self._model = None
+        self._reset_pointer_state()
+
+    # ------------------------------------------------------------------ 界面注册与创建
+    def _ensure_registered(self):
+        if self._registered:
+            return True
+        try:
+            clientApi.RegisterUI(MOD_NAME, UI_REGISTER_NAME, UI_CLASS_PATH, UI_SCREEN_DEF)
+            self._registered = True
+        except (AttributeError, RuntimeError) as error:
+            print(u'[拆解台] 界面注册失败: %s' % repr(error))
+            self._registered = False
+        return self._registered
+
+    def OnUiInitFinished(self, args):
+        self._ensure_registered()
+        if self._model is not None and self._ui is None:
+            self._show_screen()
+
+    def _show_screen(self):
+        if not self._ensure_registered():
+            return False
+        if self._ui is not None:
+            self._ui.ApplyModel(self._model)
+            return True
+        node = None
+        try:
+            node = clientApi.PushScreen(MOD_NAME, UI_REGISTER_NAME, {'system': self})
+            if node is None:
+                node = clientApi.GetUI(MOD_NAME, UI_REGISTER_NAME)
+        except (AttributeError, RuntimeError) as error:
+            print(u'[拆解台] 界面打开失败: %s' % repr(error))
+        if node is None:
+            return False
+        self._ui = node
+        try:
+            node.ApplyModel(self._model)
+        except (AttributeError, RuntimeError):
+            pass
+        return True
+
+    # ------------------------------------------------------------------ 服务端模型
+    def OnOpen(self, args):
+        if not isinstance(args, dict) or not args.get('session'):
+            return
+        self._model = args
+        self._closing_by_server = False
+        self._reset_pointer_state()
+        self._show_screen()
+
+    def OnUpdate(self, args):
+        if self._model is None or not isinstance(args, dict):
+            return
+        try:
+            session = int(args.get('session', 0))
+            old_session = int(self._model.get('session', -1))
+        except (TypeError, ValueError):
+            return
+        if session != old_session:
+            return
+        self._model = args
+        if self._ui is None:
+            self._show_screen()
+        else:
+            self._ui.ApplyModel(args)
+
+    def OnClose(self, args):
+        if self._model is None or not isinstance(args, dict):
+            return
+        try:
+            if int(args.get('session', -1)) != int(self._model.get('session', -2)):
+                return
+        except (TypeError, ValueError):
+            return
+        self._model = None
+        self._closing_by_server = True
+        self._reset_pointer_state()
+        if self._ui is not None:
+            try:
+                clientApi.PopScreen()
+            except (AttributeError, RuntimeError):
+                self._ui = None
+                self._closing_by_server = False
+        else:
+            self._closing_by_server = False
+
+    def _is_our_screen(self, args):
+        if not isinstance(args, dict):
+            return False
+        return args.get('screenName') == UI_REGISTER_NAME or args.get('screenDef') == UI_SCREEN_DEF
+
+    def OnPopScreen(self, args):
+        if not self._is_our_screen(args):
+            return
+        was_server_close = self._closing_by_server
+        self._ui = None
+        self._closing_by_server = False
+        self._reset_pointer_state()
+        if self._model is not None and not was_server_close:
+            self.RequestClose()
+            self._model = None
+        else:
+            self._model = None
+
+    # ------------------------------------------------------------------ 指针输入
+    def _reset_pointer_state(self):
+        self._right_down = False
+        self._hover_key = None
+        self._right_last_key = None
+
+    def SlotHoverIn(self, key, x, y):
+        self._hover_key = key
+        if not self._right_down or key is None or self._ui is None:
+            return
+        # 右键按住后跨到新槽位：每个新槽位放一个，等价于原版右键拖拽。
+        if key != self._right_last_key:
+            self._right_last_key = key
+            self._ui.QueueRightClick(key)
+
+    def SlotHoverOut(self, key):
+        if self._hover_key == key:
+            self._hover_key = None
+
+    def OnRightClickBefore(self, args):
+        if self._model is None or self._ui is None:
+            return
+        if isinstance(args, dict):
+            args['cancel'] = True
+        self._right_down = True
+        self._right_last_key = self._hover_key
+        self._ui.QueueRightClick(self._hover_key)
+
+    def OnRightClickRelease(self, args):
+        self._right_down = False
+        self._right_last_key = None
+
+    def OnKeyPressInGame(self, args):
+        """菜单取消键兜底：即使某个客户端没有派发 menu_cancel 映射也能关闭。"""
+        if self._model is None or not isinstance(args, dict):
+            return
+        if str(args.get('isDown', '0')) not in ('1', 'True', 'true'):
+            return
+        if str(args.get('key', '')) == '27':  # KeyBoardType.KEY_ESCAPE
+            self.RequestClose()
+
+    def OnScreenSizeChanged(self, args):
+        if self._ui is not None:
+            self._ui.Relayout()
+
+    # ------------------------------------------------------------------ 界面请求
+    def RequestClose(self):
+        """请求服务端返还物品并关闭；真正的 PopScreen 由服务端 Close 事件触发。"""
+        if self._model is None:
+            return
+        self.NotifyToServer(EVENT_ACTION, {
+            'session': self._model.get('session', 0),
+            'action': 'close',
+        })
+
+    def RequestAction(self, payload):
+        if self._model is None or not isinstance(payload, dict):
+            return
+        data = dict(payload)
+        data['session'] = self._model.get('session', 0)
+        self.NotifyToServer(EVENT_ACTION, data)

@@ -1,0 +1,35 @@
+{
+  "format_version": "1.10.0",
+  "minecraft:block": {
+    "description": {
+      "identifier": "uncrafting_table:uncrafting_table",
+      "register_to_create_menu": true,
+      "category": "Items"
+    },
+    "components": {
+      "minecraft:destroy_time": {
+        "value": 1.5
+      },
+      "minecraft:explosion_resistance": {
+        "value": 5.0
+      },
+      "minecraft:map_color": "#A05E3A",
+      "minecraft:loot": {
+        "value": "loot_tables/blocks/uncrafting_table.json"
+      },
+      "netease:aabb": {
+        "collision": {
+          "min": [0.0, 0.0, 0.0],
+          "max": [1.0, 1.0, 1.0]
+        },
+        "clip": {
+          "min": [0.0, 0.0, 0.0],
+          "max": [1.0, 1.0, 1.0]
+        }
+      },
+      "netease:solid": {
+        "value": true
+      }
+    }
+  }
+}

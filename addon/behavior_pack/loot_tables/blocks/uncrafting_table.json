@@ -1,0 +1,14 @@
+{
+  "pools": [
+    {
+      "rolls": 1,
+      "entries": [
+        {
+          "type": "item",
+          "name": "uncrafting_table:uncrafting_table",
+          "weight": 1
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,480 @@
+# -*- coding: utf-8 -*-
+"""拆解台界面：按原版坐标渲染模型，并把点击意图交给 ClientSystem。
+
+界面不直接改背包、不本地计算配方；画面数据与拆解结果都以服务端为准。
+"""
+
+import math
+
+try:
+    import mod.client.extraClientApi as clientApi
+except ImportError:
+    import client.extraClientApi as clientApi
+
+from Scripts.common import (
+    CLIENT_SYSTEM_NAME,
+    MOD_NAME,
+    OUTPUT_SLOTS,
+    INVENTORY_SLOTS,
+    TEXT_TITLE,
+    TEXT_EMPTY_HINT,
+    TEXT_NO_RECIPE,
+    TEXT_DURABILITY_BLOCKED,
+    text_need_more,
+    text_can_uncraft,
+)
+from Scripts.client_ui.layout import compute_layout, rect
+
+ScreenNode = clientApi.GetScreenNodeCls()
+ViewBinder = clientApi.GetViewBinderCls()
+
+TEXT_COLOR = (0.298, 0.298, 0.298)
+COUNT_COLOR = (1.0, 1.0, 1.0)
+WARN_COLOR = (0.82, 0.12, 0.12)
+
+try:
+    _TEXT_TYPE = unicode
+
+    def _native_text(value):
+        return value.encode('utf-8') if isinstance(value, _TEXT_TYPE) else value
+except NameError:
+    def _native_text(value):
+        return value
+
+
+def _empty_view():
+    return {'type': '', 'count': 0, 'aux': 0, 'ratio': -1}
+
+
+def _line_height(font_scale):
+    # Levi 原版 drawText 的矩形高度：9 * 字体缩放 + 2。
+    return 9.0 * font_scale + 2.0
+
+
+class UncraftingScreen(ScreenNode):
+    def __init__(self, namespace, name, param):
+        ScreenNode.__init__(self, namespace, name, param)
+        param = param or {}
+        self.system = param.get('system') or clientApi.GetSystem(MOD_NAME, CLIENT_SYSTEM_NAME)
+        self.model = None
+        self.page = 0
+        self._created = False
+        self._controls = {}
+        self._icon_state = {}
+        self._icon_visible = {}
+        self._geometry = None
+        self._cursor_x = 0.0
+        self._cursor_y = 0.0
+        self._motion_comp = None
+
+    # ------------------------------------------------------------------ 生命周期
+    @ViewBinder.binding(ViewBinder.BF_ButtonClickUp, '#ut_close')
+    def OnMenuCancel(self, args):
+        # 与参考屏幕相同的全局取消绑定：ESC、手机返回键及
+        # button.menu_inventory_cancel 都会走到这里。
+        if self.system is not None:
+            if hasattr(self.system, 'RequestClose'):
+                self.system.RequestClose()
+            else:
+                self._request({'action': 'close'})
+
+    def Create(self):
+        self._created = True
+        self._bind_controls()
+        self._control('title').asLabel().SetText(_native_text(TEXT_TITLE))
+        self.Relayout()
+
+    def Destroy(self):
+        self._created = False
+        self._controls = {}
+        self._icon_state = {}
+
+    def ApplyModel(self, model):
+        self.model = model
+        if self._created:
+            self._render_model()
+
+    # ------------------------------------------------------------------ 控件访问
+    def _control(self, name):
+        if name not in self._controls:
+            control = self.GetBaseUIControl('/root/' + name)
+            if control is None:
+                control = self.GetBaseUIControl('/' + name)
+            self._controls[name] = control
+        return self._controls[name]
+
+    def _bind_controls(self):
+        button_names = ['background', 'btn_prev', 'btn_next', 'btn_input']
+        button_names += ['btn_out_' + str(i) for i in range(OUTPUT_SLOTS)]
+        button_names += ['btn_inv_' + str(i) for i in range(INVENTORY_SLOTS)]
+        for name in button_names:
+            button = self._control(name).asButton()
+            button.AddTouchEventParams({'isSwallow': True})
+            button.SetButtonTouchUpCallback(self._on_button)
+            if name == 'btn_input' or name.startswith('btn_inv_'):
+                button.AddHoverEventParams()
+                button.SetButtonHoverInCallback(self._on_hover_in)
+                button.SetButtonHoverOutCallback(self._on_hover_out)
+
+    # ------------------------------------------------------------------ 布局
+    def Relayout(self):
+        if not self._created:
+            return
+        control = self.GetBaseUIControl('/root')
+        size = control.GetSize() if control is not None else None
+        if not size or len(size) < 2:
+            return
+        width = float(size[0])
+        height = float(size[1])
+        if width <= 0.0 or height <= 0.0:
+            return
+        geo = compute_layout(width, height)
+        self._geometry = geo
+        self._layout_static(geo)
+        self._render_model()
+
+    def _layout_static(self, geo):
+        s = geo['scale']
+        panel = geo['panel']
+        self._place('panel_bg', panel)
+
+        title_x, title_y = geo['title_xy']
+        self._control('title').SetPosition((title_x, title_y))
+        self._control('title').SetSize((max(1.0, panel[2] - 16.0 * s), max(1.0, _line_height(0.9 * s))))
+        self._control('title').asLabel().SetTextFontSize(0.9 * s)
+
+        status_x, status_y = geo['status_xy']
+        self._control('status').SetPosition((status_x, status_y))
+        self._control('status').SetSize((max(1.0, 300.0 * s), max(1.0, _line_height(0.6 * s))))
+        self._control('status').asLabel().SetTextFontSize(0.6 * s)
+
+        prev_rect = geo['prev']
+        next_rect = geo['next']
+        self._control('prev_label').SetPosition((prev_rect[0] + 4.0 * s, prev_rect[1] + 2.0 * s))
+        self._control('prev_label').SetSize((max(1.0, 10.0 * s), max(1.0, _line_height(0.9 * s))))
+        self._control('prev_label').asLabel().SetTextFontSize(0.9 * s)
+        self._control('next_label').SetPosition((next_rect[0] + 4.0 * s, next_rect[1] + 2.0 * s))
+        self._control('next_label').SetSize((max(1.0, 10.0 * s), max(1.0, _line_height(0.9 * s))))
+        self._control('next_label').asLabel().SetTextFontSize(0.9 * s)
+
+        self._place('btn_prev', prev_rect)
+        self._place('btn_next', next_rect)
+        self._place('btn_input', geo['input'])
+        self._place('input_icon', geo['input'])
+        self._layout_count('input_count', geo['input'], True, geo)
+
+        for i in range(OUTPUT_SLOTS):
+            r = geo['outputs'][i]
+            self._place('out_' + str(i) + '_icon', r)
+            self._layout_count('out_' + str(i) + '_count', r, True, geo)
+            self._place('btn_out_' + str(i), r)
+
+        for i in range(INVENTORY_SLOTS):
+            r = geo['inventory'][i]
+            self._place('inv_' + str(i) + '_icon', r)
+            self._layout_count('inv_' + str(i) + '_count', r, True, geo)
+            self._place('btn_inv_' + str(i), r)
+
+        self._control('cursor_icon').SetSize((16.0 * s, 16.0 * s))
+        self._control('cursor_count').SetSize((max(1.0, 40.0 * s), max(1.0, _line_height(0.8 * s))))
+        self._control('cursor_count').asLabel().SetTextFontSize(0.8 * s)
+        self._position_cursor_controls(geo)
+
+    def _layout_count(self, name, r, inset, geo):
+        s = geo['scale']
+        count_width = 40.0 * s
+        right_inset = 2.0 * s if inset else 0.0
+        x = r[0] + r[2] - right_inset - count_width
+        y = r[1] + r[3] - 9.0 * s
+        control = self._control(name)
+        control.SetPosition((x, y))
+        control.SetSize((max(1.0, count_width), max(1.0, _line_height(0.8 * s))))
+        control.asLabel().SetTextFontSize(0.8 * s)
+
+    def _place(self, name, r):
+        control = self._control(name)
+        control.SetPosition((r[0], r[1]))
+        control.SetSize((max(1.0, r[2]), max(1.0, r[3])))
+
+    def _position_cursor_controls(self, geo):
+        s = geo['scale']
+        r = rect(self._cursor_x - 8.0 * s, self._cursor_y - 8.0 * s, 16.0 * s, 16.0 * s)
+        self._place('cursor_icon', r)
+        count_width = 40.0 * s
+        control = self._control('cursor_count')
+        control.SetPosition((r[0] + r[2] - count_width, r[1] + r[3] - 9.0 * s))
+        control.SetSize((max(1.0, count_width), max(1.0, _line_height(0.8 * s))))
+        control.asLabel().SetTextFontSize(0.8 * s)
+        current = self.model.get('cursor') if self.model else None
+        ratio = current.get('ratio', -1) if current else -1
+        self._apply_bar('cursor', r, ratio, geo)
+
+    # ------------------------------------------------------------------ 渲染
+    def _apply_icon(self, name, slot):
+        control = self._control(name)
+        if not slot or not slot.get('type') or int(slot.get('count', 0)) <= 0:
+            if self._icon_visible.get(name, False):
+                control.SetVisible(False)
+                self._icon_visible[name] = False
+            return False
+        item_type = slot['type']
+        aux = int(slot.get('aux', 0) or 0)
+        state = (item_type, aux)
+        if self._icon_state.get(name) != state:
+            try:
+                ok = control.asItemRenderer().SetUiItem(item_type, aux)
+            except (AttributeError, RuntimeError, TypeError, ValueError):
+                ok = False
+            if not ok and aux != 0:
+                # 少数旧物品只按 0 号 aux 注册图标；至少保证物品可见。
+                try:
+                    ok = control.asItemRenderer().SetUiItem(item_type, 0)
+                except (AttributeError, RuntimeError, TypeError, ValueError):
+                    ok = False
+                state = (item_type, 0) if ok else None
+            self._icon_state[name] = state if ok else None
+        if self._icon_state.get(name) is None:
+            if self._icon_visible.get(name, False):
+                control.SetVisible(False)
+                self._icon_visible[name] = False
+            return False
+        if not self._icon_visible.get(name, False):
+            control.SetVisible(True)
+            self._icon_visible[name] = True
+        return True
+
+    def _apply_count(self, name, slot):
+        control = self._control(name)
+        count = int(slot.get('count', 0)) if slot else 0
+        if count <= 1:
+            control.SetVisible(False)
+        else:
+            control.asLabel().SetText(str(count))
+            control.SetVisible(True)
+
+    def _apply_bar(self, prefix, r, ratio, geo):
+        bg = self._control(prefix + '_bar_bg')
+        fill = self._control(prefix + '_bar_fill')
+        if ratio is None or ratio < 0:
+            bg.SetVisible(False)
+            fill.SetVisible(False)
+            return
+        ratio = max(0.0, min(1.0, float(ratio)))
+        s = geo['scale']
+        x = r[0] + 2.0 * s
+        y = r[1] + 13.0 * s
+        bg.SetPosition((x, y))
+        bg.SetSize((max(1.0, 13.0 * s), max(1.0, 2.0 * s)))
+        fill.SetPosition((x, y))
+        fill.SetSize((max(0.0, 13.0 * s * ratio), max(1.0, s)))
+        try:
+            fill.asImage().SetSpriteColor((1.0 - ratio, ratio, 0.0))
+        except (AttributeError, RuntimeError, TypeError, ValueError):
+            pass
+        bg.SetVisible(True)
+        fill.SetVisible(True)
+
+    def _render_model(self):
+        if not self._created or self._geometry is None:
+            return
+        geo = self._geometry
+        model = self.model or {}
+        recipes = model.get('recipes') or []
+        if self.page < 0 or self.page >= len(recipes):
+            self.page = 0
+        has_pages = len(recipes) > 1
+        self._control('prev_label').SetVisible(has_pages)
+        self._control('next_label').SetVisible(has_pages)
+
+        input_slot = model.get('input') or _empty_view()
+        blocked = bool(model.get('inputBlocked', False))
+        if not input_slot.get('type') or int(input_slot.get('count', 0)) <= 0:
+            status = TEXT_EMPTY_HINT
+            status_color = TEXT_COLOR
+        elif blocked:
+            status = TEXT_DURABILITY_BLOCKED
+            status_color = WARN_COLOR
+        elif not recipes:
+            status = TEXT_NO_RECIPE
+            status_color = TEXT_COLOR
+        else:
+            rec = recipes[self.page]
+            result_count = max(1, int(rec.get('resultCount', 1) or 1))
+            times = int(input_slot.get('count', 0)) // result_count
+            if times <= 0:
+                status = text_need_more(self.page + 1, len(recipes), result_count, int(input_slot.get('count', 0)))
+            else:
+                status = text_can_uncraft(self.page + 1, len(recipes), times)
+            status_color = TEXT_COLOR
+        status_label = self._control('status').asLabel()
+        status_label.SetText(_native_text(status))
+        status_label.SetTextColor(status_color)
+
+        self._apply_icon('input_icon', input_slot)
+        self._apply_count('input_count', input_slot)
+        self._apply_bar('input', geo['input'], input_slot.get('ratio', -1), geo)
+
+        current_recipe = recipes[self.page] if recipes else None
+        current_grid = current_recipe.get('grid') if current_recipe else []
+        for i in range(OUTPUT_SLOTS):
+            cell = current_grid[i] if i < len(current_grid) else None
+            self._apply_icon('out_' + str(i) + '_icon', cell)
+            self._apply_count('out_' + str(i) + '_count', cell)
+
+        inventory = model.get('inventory') or []
+        for i in range(INVENTORY_SLOTS):
+            slot = inventory[i] if i < len(inventory) else None
+            self._apply_icon('inv_' + str(i) + '_icon', slot)
+            self._apply_count('inv_' + str(i) + '_count', slot)
+            self._apply_bar(
+                'inv_' + str(i),
+                geo['inventory'][i],
+                slot.get('ratio', -1) if slot else -1,
+                geo,
+            )
+
+        cursor_slot = model.get('cursor') or _empty_view()
+        self._apply_icon('cursor_icon', cursor_slot)
+        self._apply_count('cursor_count', cursor_slot)
+        self._position_cursor_controls(geo)
+
+    # ------------------------------------------------------------------ 指针与回调
+    def _set_pointer(self, x, y):
+        try:
+            x = float(x)
+            y = float(y)
+        except (TypeError, ValueError):
+            return False
+        if x != x or y != y or math.isinf(x) or math.isinf(y):
+            return False
+        changed = abs(x - self._cursor_x) > 0.01 or abs(y - self._cursor_y) > 0.01
+        self._cursor_x = x
+        self._cursor_y = y
+        if changed and self._geometry is not None and self._created:
+            self._position_cursor_controls(self._geometry)
+        return changed
+
+    def _poll_mouse(self):
+        """PC 上让光标物品跟随鼠标；接口不可用或坐标非 UI 坐标时静默退回回调坐标。"""
+        if self._geometry is None:
+            return
+        try:
+            if self._motion_comp is None:
+                self._motion_comp = clientApi.GetEngineCompFactory().CreateActorMotion(clientApi.GetLocalPlayerId())
+            pos = self._motion_comp.GetMousePosition()
+            if not isinstance(pos, (list, tuple)) or len(pos) < 2:
+                return
+            x = float(pos[0])
+            y = float(pos[1])
+        except (AttributeError, RuntimeError, TypeError, ValueError):
+            return
+        if x != x or y != y:
+            return
+        geo = self._geometry
+        # 非 UI 坐标系的结果不采用，保留 TouchPosX / TouchPosY 回调位置。
+        if x < 0.0 or y < 0.0 or x > geo['screen_width'] + 1.0 or y > geo['screen_height'] + 1.0:
+            return
+        if abs(x - self._cursor_x) > 0.05 or abs(y - self._cursor_y) > 0.05:
+            self._cursor_x = x
+            self._cursor_y = y
+            self._position_cursor_controls(geo)
+
+    def Update(self):
+        if not self._created or self._geometry is None:
+            return
+        try:
+            size = self.GetBaseUIControl('/root').GetSize()
+            if size and len(size) >= 2:
+                width = float(size[0])
+                height = float(size[1])
+                if abs(width - self._geometry['screen_width']) > 0.5 or abs(height - self._geometry['screen_height']) > 0.5:
+                    self.Relayout()
+        except (AttributeError, RuntimeError, TypeError, ValueError):
+            pass
+        if self.model and (self.model.get('cursor') or {}).get('type'):
+            self._poll_mouse()
+
+    @staticmethod
+    def _button_name(args):
+        path = args.get('ButtonPath', '') if isinstance(args, dict) else ''
+        if not isinstance(path, str) and not isinstance(path, type(u'')):
+            return ''
+        return path.rsplit('/', 1)[-1]
+
+    def _on_button(self, args):
+        args = args if isinstance(args, dict) else {}
+        if 'TouchPosX' in args and 'TouchPosY' in args:
+            self._set_pointer(args.get('TouchPosX'), args.get('TouchPosY'))
+        name = self._button_name(args)
+        recipes = (self.model or {}).get('recipes') or []
+        if name == 'background':
+            cursor = (self.model or {}).get('cursor') or {}
+            if cursor.get('type') and int(cursor.get('count', 0)) > 0:
+                self._request({'action': 'drop', 'count': int(cursor.get('count', 0))})
+            return
+        if name == 'btn_prev':
+            if len(recipes) > 1:
+                self.page = (self.page - 1 + len(recipes)) % len(recipes)
+                self._render_model()
+            return
+        if name == 'btn_next':
+            if len(recipes) > 1:
+                self.page = (self.page + 1) % len(recipes)
+                self._render_model()
+            return
+        if name == 'btn_input':
+            self._request({'action': 'click', 'area': 'input', 'button': 'left'})
+            return
+        if name.startswith('btn_inv_'):
+            suffix = name[len('btn_inv_'):]
+            if suffix.isdigit():
+                self._request({'action': 'click', 'area': 'inv', 'index': int(suffix), 'button': 'left'})
+            return
+        if name.startswith('btn_out_'):
+            suffix = name[len('btn_out_'):]
+            if suffix.isdigit() and self.model:
+                index = int(suffix)
+                if 0 <= self.page < len(recipes):
+                    rec = recipes[self.page]
+                    grid = rec.get('grid') or []
+                    if index < len(grid) and grid[index] and grid[index].get('type'):
+                        self._request({'action': 'take_output', 'recipe': rec.get('id', '')})
+
+    @staticmethod
+    def _hover_key(name):
+        if name == 'btn_input':
+            return 'input'
+        if name.startswith('btn_inv_'):
+            suffix = name[len('btn_inv_'):]
+            if suffix.isdigit():
+                return 'inv_' + suffix
+        return None
+
+    def _on_hover_in(self, args):
+        args = args if isinstance(args, dict) else {}
+        if 'TouchPosX' in args and 'TouchPosY' in args:
+            self._set_pointer(args.get('TouchPosX'), args.get('TouchPosY'))
+        key = self._hover_key(self._button_name(args))
+        if key is not None and self.system is not None:
+            self.system.SlotHoverIn(key, self._cursor_x, self._cursor_y)
+
+    def _on_hover_out(self, args):
+        args = args if isinstance(args, dict) else {}
+        key = self._hover_key(self._button_name(args))
+        if key is not None and self.system is not None:
+            self.system.SlotHoverOut(key)
+
+    def _request(self, payload):
+        if self.system is not None:
+            self.system.RequestAction(payload)
+
+    def QueueRightClick(self, hover_key):
+        """由 ClientSystem 在右键事件到达时调用，保持与原版一致的右键语义。"""
+        if hover_key == 'input':
+            self._request({'action': 'click', 'area': 'input', 'button': 'right'})
+        elif hover_key and hover_key.startswith('inv_') and hover_key[4:].isdigit():
+            self._request({'action': 'click', 'area': 'inv', 'index': int(hover_key[4:]), 'button': 'right'})
+        else:
+            cursor = (self.model or {}).get('cursor') or {}
+            if cursor.get('type'):
+                self._request({'action': 'drop', 'count': 1})
