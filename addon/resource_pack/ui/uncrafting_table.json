@@ -48,6 +48,9 @@
         "panel_bg@uncrafting_table.panel_bg": {}
       },
       {
+        "selected_highlight@uncrafting_table.selected_highlight": {}
+      },
+      {
         "title@uncrafting_table.title": {}
       },
       {
@@ -1093,5 +1096,28 @@
         }
       }
     ]
+  },
+  "selected_highlight": {
+    "type": "image",
+    "texture": "textures/ui/white_background",
+    "size": [
+      18,
+      18
+    ],
+    "layer": 8,
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "offset": [
+      0,
+      0
+    ],
+    "keep_ratio": false,
+    "color": [
+      1.0,
+      0.82,
+      0.2
+    ],
+    "alpha": 0.38,
+    "visible": false
   }
 }

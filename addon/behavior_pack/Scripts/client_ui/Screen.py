@@ -354,6 +354,31 @@ class UncraftingScreen(ScreenNode):
         self._apply_icon('cursor_icon', cursor_slot)
         self._apply_count('cursor_count', cursor_slot)
         self._position_cursor_controls(geo)
+        self._render_selected_highlight(geo)
+
+    def _render_selected_highlight(self, geo):
+        """触屏第一次点选槽位后，在槽位背景上显示半透明金色高亮。"""
+        control = self._control('selected_highlight')
+        selected = (self.model or {}).get('selected')
+        if not selected or not self._touch_enabled():
+            control.SetVisible(False)
+            return
+        area = selected.get('area')
+        target = None
+        if area == 'input':
+            target = geo['input']
+        elif area == 'inv':
+            try:
+                index = int(selected.get('index', -1))
+            except (TypeError, ValueError):
+                index = -1
+            if 0 <= index < INVENTORY_SLOTS:
+                target = geo['inventory'][index]
+        if target is None:
+            control.SetVisible(False)
+            return
+        self._place('selected_highlight', target)
+        control.SetVisible(True)
 
     # ------------------------------------------------------------------ 指针与回调
     def _set_pointer(self, x, y):
@@ -451,6 +476,11 @@ class UncraftingScreen(ScreenNode):
 
     def ClearMouseHover(self):
         self._mouse_hover_button = None
+        if self._created:
+            try:
+                self._control('selected_highlight').SetVisible(False)
+            except (AttributeError, RuntimeError):
+                pass
 
     @staticmethod
     def _button_name(args):

@@ -11,7 +11,7 @@ except NameError:
     STRING_TYPES = (str,)
 
 MOD_NAME = 'UncraftingTable'
-MOD_VERSION = '1.1.2'
+MOD_VERSION = '1.1.3'
 
 SERVER_SYSTEM_NAME = 'UncraftingServerSystem'
 CLIENT_SYSTEM_NAME = 'UncraftingClientSystem'

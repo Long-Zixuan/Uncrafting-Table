@@ -207,6 +207,15 @@ class UncraftingServerSystem(ServerSystem):
             'ratio': self._durability_ratio(stack),
         }
 
+    def _view_selected(self, token):
+        if not token:
+            return None
+        area, index = token
+        return {
+            'area': area,
+            'index': int(index) if area == 'inv' else 0,
+        }
+
     def _is_durability_blocked(self, stack):
         return self._durability_ratio(stack) >= 0.0
 
@@ -322,6 +331,7 @@ class UncraftingServerSystem(ServerSystem):
             'recipes': recipes,
             'inventory': inventory,
             'cursor': self._view_slot(session.cursor),
+            'selected': self._view_selected(session.selected),
         }
 
     def _sync(self, player_id, open_screen=False):
