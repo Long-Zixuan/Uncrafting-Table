@@ -22,13 +22,14 @@ Uncrafting Table is a mod for Minecraft that takes crafting recipes apart. Put a
 *   Right-click the block to open its UI: one input slot, a 3×3 grid showing the ingredients of the matching recipe, and your inventory.
 *   If an item can be made by several recipes, use `<` / `>` to switch between them.
 *   The status line tells you whether there is no recipe, how many items are needed to uncraft, or how many times the item can be uncrafted.
-*   Click the ingredient preview (or the uncraft button) to consume the matching amount of input and receive all ingredients. The logic is validated on the server and works in multiplayer.
-
-![Uncrafting Table UI](https://media.forgecdn.net/attachments/2573/115/aa1aeaa34-2027-01-01-083017-png.png)
+*   Click the ingredient preview (or the uncraft button) to consume the matching amount of input and receive all ingredients. The logic is validated on the server and works in multiplayer.   
+### Uncrafting Table UI ![Uncrafting Table UI](https://media.forgecdn.net/attachments/2573/115/aa1aeaa34-2027-01-01-083017-png.png)  
+### Uncrafting Table UI（Pocket） ![Uncrafting Table](https://media.forgecdn.net/attachments/2592/429/screenshot_20270102_230200_com-mojang-minecraftpe.jpg)
 
 **Crafting the table:** 8 iron ingots around a crafting table.
 
 ![Uncrafting Table recipe](https://cdn.modrinth.com/data/M39eI3Au/images/4fc2119191b879c154a7b4a8645153a4d13f1591.png)
+
 # 拆解台
 
 [English](README.md) | **中文**
@@ -53,8 +54,7 @@ Uncrafting Table（拆解台）是一个适用于 Minecraft 的 模组，可以�
 *   状态栏会提示：没有可拆解配方 / 还需要多少个才能拆解 / 可以拆解多少次。
 *   点击原料预览（或拆解按钮）即可消耗相应数量的输入物品，并获得全部原料。逻辑在服务端校验，支持多人游戏。
 
-![拆解台界面](https://media.forgecdn.net/attachments/2573/115/aa1aeaa34-2027-01-01-083017-png.png)
-
-**拆解台合成配方：** 8 个铁锭 + 1 个工作台。
+### 拆解台界面 ![拆解台界面](https://media.forgecdn.net/attachments/2573/115/aa1aeaa34-2027-01-01-083017-png.png) 
+### 拆解台界面（手机版） ![Uncrafting Table](https://media.forgecdn.net/attachments/2592/429/screenshot_20270102_230200_com-mojang-minecraftpe.jpg) **拆解台合成配方：** 8 个铁锭 + 1 个工作台。
 
 ![拆解台配方](https://cdn.modrinth.com/data/M39eI3Au/images/4fc2119191b879c154a7b4a8645153a4d13f1591.png)
