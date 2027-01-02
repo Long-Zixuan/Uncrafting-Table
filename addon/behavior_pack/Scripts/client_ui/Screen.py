@@ -371,28 +371,57 @@ class UncraftingScreen(ScreenNode):
         self._render_selected_highlight(geo)
 
     def _render_selected_highlight(self, geo):
-        """触屏第一次点选槽位后，在槽位背景上显示半透明金色高亮。"""
+        """显示当前交互槽位的高亮：触屏为已选槽位，键鼠为鼠标悬停槽位。"""
         control = self._control('selected_highlight')
-        selected = (self.model or {}).get('selected')
-        if not selected or not self._touch_enabled():
-            control.SetVisible(False)
-            return
-        area = selected.get('area')
-        target = None
-        if area == 'input':
-            target = geo['input']
-        elif area == 'inv':
-            try:
-                index = int(selected.get('index', -1))
-            except (TypeError, ValueError):
-                index = -1
-            if 0 <= index < INVENTORY_SLOTS:
-                target = geo['inventory'][index]
+        target = self._highlight_target_rect(geo)
         if target is None:
             control.SetVisible(False)
             return
         self._place('selected_highlight', target)
         control.SetVisible(True)
+
+    def _highlight_target_rect(self, geo):
+        if self._touch_enabled():
+            selected = (self.model or {}).get('selected')
+            if not selected:
+                return None
+            area = selected.get('area')
+            if area == 'input':
+                return geo['input']
+            if area == 'inv':
+                try:
+                    index = int(selected.get('index', -1))
+                except (TypeError, ValueError):
+                    index = -1
+                if 0 <= index < INVENTORY_SLOTS:
+                    return geo['inventory'][index]
+            return None
+
+        # 键鼠模式：只由真实鼠标的悬浮事件决定高亮；F11 模拟鼠标不走这里。
+        name = self._mouse_hover_button
+        if not name:
+            return None
+        if name == 'btn_input':
+            return geo['input']
+        if name.startswith('btn_inv_'):
+            suffix = name[len('btn_inv_'):]
+            if suffix.isdigit():
+                index = int(suffix)
+                if 0 <= index < INVENTORY_SLOTS:
+                    return geo['inventory'][index]
+            return None
+        if name.startswith('btn_out_'):
+            suffix = name[len('btn_out_'):]
+            if not suffix.isdigit():
+                return None
+            index = int(suffix)
+            recipes = (self.model or {}).get('recipes') or []
+            if index < 0 or index >= OUTPUT_SLOTS or self.page < 0 or self.page >= len(recipes):
+                return None
+            grid = recipes[self.page].get('grid') or []
+            if index < len(grid) and grid[index] and grid[index].get('type'):
+                return geo['outputs'][index]
+        return None
 
     # ------------------------------------------------------------------ 指针与回调
     def _set_pointer(self, x, y):
@@ -621,6 +650,8 @@ class UncraftingScreen(ScreenNode):
         key = self._hover_key(name)
         if key is not None and self.system is not None:
             self.system.SlotHoverIn(key, self._cursor_x, self._cursor_y)
+        if self._created and self._geometry is not None:
+            self._render_selected_highlight(self._geometry)
 
     def _on_hover_out(self, args):
         args = args if isinstance(args, dict) else {}
@@ -632,6 +663,8 @@ class UncraftingScreen(ScreenNode):
         key = self._hover_key(name)
         if key is not None and self.system is not None:
             self.system.SlotHoverOut(key)
+        if self._created and self._geometry is not None:
+            self._render_selected_highlight(self._geometry)
 
     def _request(self, payload):
         if self.system is not None:
