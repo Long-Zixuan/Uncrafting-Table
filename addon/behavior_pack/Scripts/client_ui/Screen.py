@@ -38,6 +38,7 @@ WARN_COLOR = (0.82, 0.12, 0.12)
 FESTIVAL_TITLE_COLOR = (1.0, 0.88, 0.52)
 FESTIVAL_TEXT_COLOR = (1.0, 0.93, 0.72)
 FESTIVAL_WARN_COLOR = (1.0, 0.76, 0.26)
+TOUCH_FLY_DURATION = 0.34
 
 try:
     _TEXT_TYPE = unicode
@@ -78,6 +79,8 @@ class UncraftingScreen(ScreenNode):
         self._mouse_hover_button = None
         self._festival_bg_applied = None
         self._next_festival_check = 0.0
+        self._pending_touch_tap = None
+        self._fly_animations = []
 
     # ------------------------------------------------------------------ 生命周期
     @ViewBinder.binding(ViewBinder.BF_ButtonClickUp, '#ut_close')
@@ -104,6 +107,8 @@ class UncraftingScreen(ScreenNode):
 
     def Create(self):
         self._created = True
+        self._pending_touch_tap = None
+        self._fly_animations = []
         self._bind_controls()
         self._control('title').asLabel().SetText(_native_text(TEXT_TITLE))
         self.Relayout()
@@ -111,13 +116,29 @@ class UncraftingScreen(ScreenNode):
 
     def Destroy(self):
         self._created = False
+        self._pending_touch_tap = None
+        self._fly_animations = []
         self._controls = {}
         self._icon_state = {}
         self._festival_bg_applied = None
         self._next_festival_check = 0.0
 
     def ApplyModel(self, model):
+        old_model = self.model
+        pending = self._pending_touch_tap
+        self._pending_touch_tap = None
         self.model = model
+        if (
+            pending is not None
+            and old_model is not None
+            and self._touch_enabled()
+            and not model.get('selected')
+            and old_model.get('session') == model.get('session')
+        ):
+            try:
+                self._start_touch_fly(old_model, model, pending)
+            except (AttributeError, RuntimeError, TypeError, ValueError, IndexError):
+                pass
         if self._created:
             self._render_model()
 
@@ -149,6 +170,8 @@ class UncraftingScreen(ScreenNode):
     def Relayout(self):
         if not self._created:
             return
+        if self._fly_animations:
+            self._clear_fly_animations()
         control = self.GetBaseUIControl('/root')
         size = control.GetSize() if control is not None else None
         if not size or len(size) < 2:
@@ -423,6 +446,202 @@ class UncraftingScreen(ScreenNode):
                 return geo['outputs'][index]
         return None
 
+    # ------------------------------------------------------------------ 触屏飞行动画
+    def _remember_touch_tap(self, area, index):
+        """第二次点槽位时记下源/目标，等服务器确认交换后播放飞图动画。"""
+        selected = (self.model or {}).get('selected')
+        self._pending_touch_tap = None
+        if not selected:
+            return
+        try:
+            same = (
+                selected.get('area') == area
+                and int(selected.get('index', 0) or 0) == int(index or 0)
+            )
+        except (TypeError, ValueError):
+            same = False
+        if same:
+            return
+        self._pending_touch_tap = {
+            'source': {
+                'area': selected.get('area'),
+                'index': int(selected.get('index', 0) or 0),
+            },
+            'target': {'area': area, 'index': int(index or 0)},
+            'since': time.time(),
+        }
+
+    @staticmethod
+    def _touch_slot_view(model, token):
+        if not isinstance(model, dict) or not isinstance(token, dict):
+            return None
+        area = token.get('area')
+        if area == 'input':
+            return model.get('input') or {}
+        if area == 'inv':
+            try:
+                index = int(token.get('index', -1))
+            except (TypeError, ValueError):
+                return None
+            inventory = model.get('inventory') or []
+            if 0 <= index < len(inventory):
+                return inventory[index] or {}
+        return None
+
+    @staticmethod
+    def _touch_slot_rect(geo, token):
+        area = token.get('area')
+        if area == 'input':
+            return geo['input']
+        if area == 'inv':
+            try:
+                index = int(token.get('index', -1))
+            except (TypeError, ValueError):
+                return None
+            if 0 <= index < INVENTORY_SLOTS:
+                return geo['inventory'][index]
+        return None
+
+    @staticmethod
+    def _same_touch_item(a, b):
+        if not a or not b or not a.get('type') or not b.get('type'):
+            return False
+        try:
+            ratio_a = round(float(a.get('ratio', -1)), 4)
+            ratio_b = round(float(b.get('ratio', -1)), 4)
+            aux_a = int(a.get('aux', 0) or 0)
+            aux_b = int(b.get('aux', 0) or 0)
+        except (TypeError, ValueError):
+            return False
+        return a.get('type') == b.get('type') and aux_a == aux_b and ratio_a == ratio_b
+
+    @staticmethod
+    def _view_count(view):
+        if not view:
+            return 0
+        try:
+            return max(0, int(view.get('count', 0) or 0))
+        except (TypeError, ValueError):
+            return 0
+
+    def _clear_fly_animations(self):
+        for anim in self._fly_animations:
+            try:
+                self._control(anim['control']).SetVisible(False)
+            except (AttributeError, RuntimeError, TypeError, ValueError):
+                pass
+        self._fly_animations = []
+
+    def _add_fly_animation(self, slot_index, view, from_token, to_token):
+        geo = self._geometry
+        if geo is None or not view or not view.get('type'):
+            return
+        from_rect = self._touch_slot_rect(geo, from_token)
+        to_rect = self._touch_slot_rect(geo, to_token)
+        if from_rect is None or to_rect is None:
+            return
+        control_name = 'fly_' + str(slot_index)
+        try:
+            control = self._control(control_name)
+            renderer = control.asItemRenderer()
+            aux = int(view.get('aux', 0) or 0)
+            ok = renderer.SetUiItem(view.get('type', ''), aux)
+            if not ok and aux != 0:
+                ok = renderer.SetUiItem(view.get('type', ''), 0)
+            if not ok:
+                return
+        except (AttributeError, RuntimeError, TypeError, ValueError):
+            return
+        animation = {
+            'control': control_name,
+            'start': time.time(),
+            'duration': TOUCH_FLY_DURATION,
+            'from': from_rect,
+            'to': to_rect,
+        }
+        try:
+            control.SetPosition((from_rect[0], from_rect[1]))
+            control.SetSize((max(1.0, from_rect[2]), max(1.0, from_rect[3])))
+            control.SetVisible(True)
+        except (AttributeError, RuntimeError, TypeError, ValueError):
+            return
+        self._fly_animations.append(animation)
+
+    def _start_touch_fly(self, old_model, new_model, pending):
+        """根据服务器确认前后的槽位内容，生成单向/双向飞图动画。"""
+        geo = self._geometry
+        if geo is None:
+            return
+        source = pending.get('source')
+        target = pending.get('target')
+        if not isinstance(source, dict) or not isinstance(target, dict):
+            return
+        old_source = self._touch_slot_view(old_model, source)
+        old_target = self._touch_slot_view(old_model, target)
+        new_source = self._touch_slot_view(new_model, source)
+        new_target = self._touch_slot_view(new_model, target)
+        if old_source is None or old_target is None or new_source is None or new_target is None:
+            return
+        source_count = self._view_count(old_source)
+        target_count = self._view_count(old_target)
+        self._clear_fly_animations()
+        if source_count > 0 and target_count > 0:
+            if self._same_touch_item(old_source, old_target):
+                # 同类合并且确实增加了目标槽数量：只让源槽的图飞向目标槽。
+                if self._view_count(new_target) > target_count:
+                    self._add_fly_animation(0, old_source, source, target)
+            elif (
+                self._same_touch_item(old_source, new_target)
+                and self._same_touch_item(old_target, new_source)
+            ):
+                # 不同物品互换：两张图从两端沿直线同时对飞。
+                self._add_fly_animation(0, old_source, source, target)
+                self._add_fly_animation(1, old_target, target, source)
+        elif source_count > 0:
+            if self._same_touch_item(old_source, new_target):
+                self._add_fly_animation(0, old_source, source, target)
+        elif target_count > 0:
+            if self._same_touch_item(old_target, new_source):
+                self._add_fly_animation(0, old_target, target, source)
+
+    def _update_fly_animations(self, now=None):
+        if not self._fly_animations:
+            return
+        if now is None:
+            now = time.time()
+        alive = []
+        for anim in self._fly_animations:
+            duration = max(0.01, float(anim.get('duration', TOUCH_FLY_DURATION)))
+            t = (now - anim.get('start', now)) / duration
+            if t < 0.0:
+                t = 0.0
+            if t >= 1.0:
+                try:
+                    self._control(anim['control']).SetVisible(False)
+                except (AttributeError, RuntimeError, TypeError, ValueError):
+                    pass
+                continue
+            eased = t * t * (3.0 - 2.0 * t)
+            f = anim['from']
+            d = anim['to']
+            fcx = f[0] + f[2] / 2.0
+            fcy = f[1] + f[3] / 2.0
+            dcx = d[0] + d[2] / 2.0
+            dcy = d[1] + d[3] / 2.0
+            cx = fcx + (dcx - fcx) * eased
+            # 原版式直线飞行：两槽中心之间直接插值，不额外抬升或绕弧。
+            cy = fcy + (dcy - fcy) * eased
+            width = max(1.0, f[2] + (d[2] - f[2]) * eased)
+            height = max(1.0, f[3] + (d[3] - f[3]) * eased)
+            try:
+                control = self._control(anim['control'])
+                control.SetPosition((cx - width / 2.0, cy - height / 2.0))
+                control.SetSize((width, height))
+            except (AttributeError, RuntimeError, TypeError, ValueError):
+                continue
+            alive.append(anim)
+        self._fly_animations = alive
+
     # ------------------------------------------------------------------ 指针与回调
     def _set_pointer(self, x, y):
         try:
@@ -502,6 +721,9 @@ class UncraftingScreen(ScreenNode):
         now = time.time()
         if now >= self._next_festival_check:
             self._refresh_background(now)
+        self._update_fly_animations(now)
+        if self._pending_touch_tap is not None and now - self._pending_touch_tap.get('since', now) > 1.5:
+            self._pending_touch_tap = None
         try:
             size = self.GetBaseUIControl('/root').GetSize()
             if size and len(size) >= 2:
@@ -578,15 +800,19 @@ class UncraftingScreen(ScreenNode):
             # 触屏版：第一次点选槽位，第二次点另一个槽位才执行交换/合并。
             # 输出槽与翻页仍直接触发；空白处取消当前选择。
             if name == 'background':
+                self._pending_touch_tap = None
                 self._request({'action': 'touch_cancel'})
                 return
             if name == 'btn_input':
+                self._remember_touch_tap('input', 0)
                 self._request({'action': 'touch_tap', 'area': 'input'})
                 return
             if name.startswith('btn_inv_'):
                 suffix = name[len('btn_inv_'):]
                 if suffix.isdigit():
-                    self._request({'action': 'touch_tap', 'area': 'inv', 'index': int(suffix)})
+                    index = int(suffix)
+                    self._remember_touch_tap('inv', index)
+                    self._request({'action': 'touch_tap', 'area': 'inv', 'index': index})
                 return
         if name == 'background':
             cursor = (self.model or {}).get('cursor') or {}

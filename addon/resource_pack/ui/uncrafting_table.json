@@ -579,6 +579,12 @@
         "cursor_bar_fill@uncrafting_table.cursor_bar_fill": {}
       },
       {
+        "fly_0@uncrafting_table.fly_item_renderer": {}
+      },
+      {
+        "fly_1@uncrafting_table.fly_item_renderer": {}
+      },
+      {
         "background@uncrafting_table.invisible_button": {
           "size": [
             "100%",
@@ -1118,6 +1124,22 @@
       0.2
     ],
     "alpha": 0.38,
+    "visible": false
+  },
+  "fly_item_renderer": {
+    "type": "custom",
+    "renderer": "inventory_item_renderer",
+    "size": [
+      16,
+      16
+    ],
+    "layer": 16,
+    "anchor_from": "top_left",
+    "anchor_to": "top_left",
+    "offset": [
+      0,
+      0
+    ],
     "visible": false
   }
 }
